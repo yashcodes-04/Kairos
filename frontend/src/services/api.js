@@ -1,5 +1,5 @@
 // In-Memory Mock Service for Kairos (State-driven for React evaluations)
-import { isStrongPassword, PASSWORD_REQUIREMENT_MESSAGE } from './passwordRules';
+import { isStrongPassword, PASSWORD_REQUIREMENT_MESSAGE } from './passwordRules.js';
 
 const INITIAL_STUDENTS = [
   { id: 1, full_name: 'Rahul Sharma', email: 'rahul@example.com', password: 'password123', college: 'Chitkara University, Punjab Campus', course: 'BCA', availability: 'Weekdays', bio: 'Frontend-focused BCA student who enjoys turning ideas into useful, accessible interfaces. Currently building experience through part-time roles and peer learning.', skills: ['React', 'JavaScript', 'CSS', 'Figma', 'Git'], resume_label: 'Rahul_Sharma_Resume.pdf', projects: [{ title: 'Campus event finder', stack: 'React · REST API', description: 'A responsive student event discovery app with search and category filters.', repoUrl: 'https://github.com/', liveUrl: '' }, { title: 'Cafe ordering interface', stack: 'HTML · CSS · JavaScript', description: 'A mobile-first ordering flow designed for quick counter pickups.', repoUrl: '', liveUrl: '' }] },
@@ -195,6 +195,15 @@ const saveStoredReviews = (items) => {
     window.dispatchEvent(new Event('kairos_reviews_updated'));
   } catch {}
 };
+
+const isHiredProposal = (p) =>
+  Boolean(p) && (
+    p.status === 'Accepted' ||
+    p.status === 'In Progress' ||
+    p.status === 'Revision Requested' ||
+    p.status === 'Completed' ||
+    (p.status === 'Submitted' && Boolean(p.deliverables))
+  );
 
 const loadStoredApplications = () => {
   try {
@@ -1155,7 +1164,7 @@ const mockApi = {
           recruiter_name: recruiter.full_name || gig.recruiter_name || 'Recruiter',
           recruiter_email: recruiter.email || gig.recruiter_email || '',
           proposal_count: gigProps.length,
-          accepted_count: gigProps.filter((p) => p.status === 'Accepted' || p.status === 'Submitted' || p.status === 'Revision Requested' || p.status === 'Completed').length,
+          accepted_count: gigProps.filter(isHiredProposal).length,
           has_applied: hasApplied,
           my_proposal: myProposal,
         };
@@ -1183,7 +1192,7 @@ const mockApi = {
         recruiter_name: recruiter.full_name || gig.recruiter_name || 'Recruiter',
         recruiter_email: recruiter.email || gig.recruiter_email || '',
         proposal_count: gigProps.length,
-        accepted_count: gigProps.filter((p) => p.status === 'Accepted' || p.status === 'Submitted' || p.status === 'Revision Requested' || p.status === 'Completed').length,
+        accepted_count: gigProps.filter(isHiredProposal).length,
         my_proposal: myProposal,
         reviews,
       };
@@ -1275,8 +1284,8 @@ const mockApi = {
             ...gig,
             company_name: recruiter.company_name || gig.company_name || 'Verified Company',
             proposal_count: props.length,
-            accepted_count: props.filter((p) => p.status === 'Accepted' || p.status === 'Submitted' || p.status === 'Revision Requested' || p.status === 'Completed').length,
-            pending_proposals: props.filter((p) => p.status === 'Submitted').length,
+            accepted_count: props.filter(isHiredProposal).length,
+            pending_proposals: props.filter((p) => p.status === 'Submitted' && !p.deliverables).length,
             proposals: props,
           };
         });
@@ -1401,12 +1410,12 @@ const mockApi = {
       }
 
       if (newStatus === 'Accepted') {
-        const acceptedCount = gigProposals.filter(
-          (p) => Number(p.gig_id) === Number(gig.id) && (p.status === 'Accepted' || p.status === 'Submitted' || p.status === 'Revision Requested' || p.status === 'Completed')
+        const otherAcceptedCount = gigProposals.filter(
+          (p) => Number(p.gig_id) === Number(gig.id) && Number(p.id) !== Number(proposal.id) && isHiredProposal(p)
         ).length;
 
         const maxVacancies = gig.vacancies !== undefined ? Number(gig.vacancies) : 1;
-        if (acceptedCount >= maxVacancies) {
+        if (otherAcceptedCount >= maxVacancies) {
           throw new Error('All vacancies for this gig have already been filled.');
         }
 

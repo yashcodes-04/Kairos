@@ -9,6 +9,8 @@ import { PlusCircle, Filter, ArrowRight, RefreshCw, Users, CheckCircle2, XCircle
 import { useDispatch, useSelector } from 'react-redux';
 import { changeJobStatus, createJob, deleteJob, loadRecruiterJobs } from '../store/jobsSlice';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import MyGigsRecruiterPage from './MyGigsRecruiterPage';
+import MicroGigsMarketplace from './MicroGigsMarketplace';
 
 export default function RecruiterDashboard() {
   const { user } = useAuth();
@@ -485,6 +487,8 @@ export default function RecruiterDashboard() {
     'post-job': ListingsAndPostView,
     jobs: ListingsAndPostView,
     applicants: ApplicantsView,
+    'recruiter-gigs': <MyGigsRecruiterPage user={user} />,
+    gigs: <MicroGigsMarketplace user={user} onNavigate={handlePageChange} />,
   };
 
   return (
