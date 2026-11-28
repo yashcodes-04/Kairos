@@ -5,6 +5,7 @@ import {
   BookOpen,
   BriefcaseBusiness,
   CalendarCheck2,
+  ChartNoAxesCombined,
   CheckCheck,
   FilePenLine,
   FileText,
@@ -46,6 +47,7 @@ export default function Navbar({ workspaceLabel, activePage, onNavChange }) {
     applications: 'My applications',
     'booked-sessions': 'Booked sessions',
     'my-sessions': 'My sessions',
+    earnings: 'Session earnings',
   };
   const returnPath = activePage && activePage !== 'jobs' ? `/student?tab=${activePage}` : (location.pathname + location.search);
   const returnName = pageLabels[activePage] || 'workspace';
@@ -92,7 +94,8 @@ export default function Navbar({ workspaceLabel, activePage, onNavChange }) {
     { key: 'skills', label: 'Skill exchange', desc: 'Browse & join peer learning sessions', icon: BookOpen },
     { key: 'applications', label: 'My applications', desc: 'Track your submitted applications', icon: FileText },
     { key: 'booked-sessions', label: 'Booked sessions', desc: 'View upcoming registered sessions', icon: CalendarCheck2 },
-    { key: 'my-sessions', label: 'My sessions', desc: 'Manage sessions you teach', icon: Presentation }
+    { key: 'my-sessions', label: 'My sessions', desc: 'Manage sessions you teach', icon: Presentation },
+    { key: 'earnings', label: 'Session earnings', desc: 'View payments and refund history', icon: ChartNoAxesCombined }
   ];
 
   return (

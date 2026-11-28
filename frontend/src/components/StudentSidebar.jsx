@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, BriefcaseBusiness, CalendarCheck2, ChevronDown, ChevronRight, FilePenLine, FileText, LayoutDashboard, LogOut, Moon, Presentation, Settings, Sun, UserRound } from 'lucide-react';
+import { BookOpen, BriefcaseBusiness, CalendarCheck2, ChartNoAxesCombined, ChevronDown, ChevronRight, FilePenLine, FileText, LayoutDashboard, LogOut, Moon, Presentation, Settings, Sun, UserRound } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
@@ -26,6 +26,7 @@ export default function StudentSidebar({ activePage, onChange }) {
     applications: 'My applications',
     'booked-sessions': 'Booked sessions',
     'my-sessions': 'My sessions',
+    earnings: 'Session earnings',
   };
   const returnPath = activePage && activePage !== 'jobs' ? `/student?tab=${activePage}` : '/student';
   const returnName = pageLabels[activePage] || 'workspace';
@@ -40,6 +41,7 @@ export default function StudentSidebar({ activePage, onChange }) {
         <button type="button" className={activePage === 'skills' ? 'active' : ''} onClick={() => onChange('skills')}><BookOpen size={18} /><span>Skill exchange</span><ChevronRight size={15} /></button>
         <button type="button" className={activePage === 'booked-sessions' ? 'active' : ''} onClick={() => onChange('booked-sessions')}><CalendarCheck2 size={18} /><span>Booked sessions</span><ChevronRight size={15} /></button>
         <button type="button" className={activePage === 'my-sessions' ? 'active' : ''} onClick={() => onChange('my-sessions')}><Presentation size={18} /><span>My sessions</span><ChevronRight size={15} /></button>
+        <button type="button" className={activePage === 'earnings' ? 'active' : ''} onClick={() => onChange('earnings')}><ChartNoAxesCombined size={18} /><span>Session earnings</span><ChevronRight size={15} /></button>
       </nav>
       <div className="student-sidebar-note"><LayoutDashboard size={17} /><p><strong>More coming soon</strong><br />Applications and your profile will appear here.</p></div>
       {needsPortfolio && <button type="button" className="complete-portfolio-nudge" onClick={() => navigate('/portfolio/edit', { state: navState })}><FilePenLine size={16} /><span><strong>Complete your portfolio</strong><small>Add skills or a first project</small></span></button>}

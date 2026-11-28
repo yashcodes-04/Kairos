@@ -13,6 +13,7 @@ import SkillExchangePage from './SkillExchangePage';
 import MySessionsPage from './MySessionsPage';
 import BookedSessionsPage from './BookedSessionsPage';
 import MyApplicationsPage from './MyApplicationsPage';
+import SessionEarningsPage from './SessionEarningsPage';
 
 export default function StudentDashboard() {
   const { user } = useAuth();
@@ -190,7 +191,7 @@ export default function StudentDashboard() {
 
       <div className="student-workspace-layout">
         <StudentSidebar activePage={activePage} onChange={handlePageChange} />
-        {activePage === 'skills' ? <SkillExchangePage firstName={firstName} user={user} /> : activePage === 'booked-sessions' ? <BookedSessionsPage user={user} onNavigate={handlePageChange} /> : activePage === 'my-sessions' ? <MySessionsPage user={user} /> : activePage === 'applications' ? <MyApplicationsPage user={user} onNavigate={handlePageChange} /> : <main className="dashboard-main student-dashboard-main">
+        {activePage === 'skills' ? <SkillExchangePage firstName={firstName} user={user} /> : activePage === 'booked-sessions' ? <BookedSessionsPage user={user} onNavigate={handlePageChange} /> : activePage === 'my-sessions' ? <MySessionsPage user={user} /> : activePage === 'earnings' ? <SessionEarningsPage user={user} /> : activePage === 'applications' ? <MyApplicationsPage user={user} onNavigate={handlePageChange} /> : <main className="dashboard-main student-dashboard-main">
         {/* Hero Section */}
         <section className="student-hero">
           <div>

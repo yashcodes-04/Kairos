@@ -19,14 +19,16 @@ export default function SkillExchangePage({ firstName, user }) {
   const [payingSessionId, setPayingSessionId] = useState(null);
   const [pendingCancellation, setPendingCancellation] = useState(null);
   const [cancellingSessionId, setCancellingSessionId] = useState(null);
+  const [loadError, setLoadError] = useState('');
   const loading = sessionStatus === 'idle' || sessionStatus === 'loading';
 
   const refreshData = useCallback(async () => {
+    setLoadError('');
     try {
       const [, booked] = await Promise.all([dispatch(loadSkillSessions()).unwrap(), api.getBookedSkillSessions(user.id)]);
       setBookedIds(booked.map((session) => String(session.id)));
-    } catch {
-      // The normal page-level loading state handles data errors.
+    } catch (error) {
+      setLoadError(error.message || 'Could not load skill sessions. Please try again.');
     }
   }, [dispatch, user.id]);
 
@@ -35,6 +37,15 @@ export default function SkillExchangePage({ firstName, user }) {
     window.addEventListener('kairos_sessions_updated', refreshData);
     return () => window.removeEventListener('kairos_sessions_updated', refreshData);
   }, [refreshData]);
+
+  useEffect(() => {
+    if (!pendingCancellation) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !cancellingSessionId) setPendingCancellation(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [pendingCancellation, cancellingSessionId]);
 
   const visibleSessions = useMemo(() => sessions.filter((session) => {
     const matchesQuery = `${session.title} ${session.teacher} ${session.topic}`.toLowerCase().includes(query.trim().toLowerCase());
@@ -116,7 +127,7 @@ export default function SkillExchangePage({ firstName, user }) {
           </div>
         </div>
 
-        {loading ? <div className="skill-empty"><p>Loading sessions...</p></div> : visibleSessions.length ? <div className="skill-session-grid">
+        {loading ? <div className="skill-empty" role="status"><p>Loading sessions...</p></div> : loadError ? <div className="skill-empty skill-load-error" role="alert"><h3>Sessions could not be loaded</h3><p>{loadError}</p><button type="button" onClick={refreshData}>Try again</button></div> : visibleSessions.length ? <div className="skill-session-grid">
           {visibleSessions.map((session) => {
             const isJoined = bookedIds.includes(String(session.id));
             const isOwnSession = Number(session.student_id) === Number(user.id);
@@ -170,7 +181,7 @@ export default function SkillExchangePage({ firstName, user }) {
           <h2 id="skillCancelTitle">Cancel this session?</h2>
           <p>Are you sure? A refund of ₹{pendingCancellation.fee} will be initiated.</p>
           <div className="skill-cancel-modal-actions">
-            <button type="button" onClick={() => setPendingCancellation(null)} disabled={Boolean(cancellingSessionId)}>Keep session</button>
+          <button type="button" autoFocus onClick={() => setPendingCancellation(null)} disabled={Boolean(cancellingSessionId)}>Keep session</button>
             <button type="button" className="skill-cancel-confirm-button" onClick={() => cancelBooking(pendingCancellation)} disabled={Boolean(cancellingSessionId)}>{cancellingSessionId ? 'Cancelling...' : 'Cancel session'}</button>
           </div>
         </section>

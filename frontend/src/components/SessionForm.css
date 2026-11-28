@@ -79,3 +79,14 @@
   font-weight: 800;
   text-align: right;
 }
+
+@media (max-width: 900px) {
+  .session-form-row-details { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 560px) {
+  .session-form-row-details { grid-template-columns: 1fr; }
+  .session-duration-control { justify-content: flex-start; }
+  .session-duration-control input { width: 84px; }
+  .session-fee-control { max-width: 100%; }
+}

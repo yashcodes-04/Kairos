@@ -30,6 +30,15 @@ export default function BookedSessionsPage({ user, onNavigate }) {
     return () => window.removeEventListener('kairos_sessions_updated', handleUpdate);
   }, [user.id]);
 
+  useEffect(() => {
+    if (!pendingCancellation) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !cancelling) setPendingCancellation(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [pendingCancellation, cancelling]);
+
   const cancel = async (session) => {
     if (session.meetingLink && session.meetingLink.trim()) {
       addNotification({ title: 'Cancellation unavailable', body: 'This session cannot be cancelled because the meeting link has already been provided.', type: 'session' });
@@ -159,7 +168,7 @@ export default function BookedSessionsPage({ user, onNavigate }) {
           <h2 id="cancelSessionTitle">Cancel this session?</h2>
           <p>Are you sure? A refund of ₹{pendingCancellation.amountPaid} will be initiated.</p>
           <div className="session-cancel-modal-actions">
-            <button type="button" onClick={() => setPendingCancellation(null)} disabled={cancelling}>Keep session</button>
+            <button type="button" autoFocus onClick={() => setPendingCancellation(null)} disabled={cancelling}>Keep session</button>
             <button type="button" className="cancel-booking-button" onClick={() => cancel(pendingCancellation)} disabled={cancelling}>{cancelling ? 'Cancelling...' : 'Cancel session'}</button>
           </div>
         </section>

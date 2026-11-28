@@ -1,5 +1,5 @@
 // In-Memory Mock Service for Kairos (State-driven for React evaluations)
-import { isStrongPassword, PASSWORD_REQUIREMENT_MESSAGE } from './passwordRules';
+import { isStrongPassword, PASSWORD_REQUIREMENT_MESSAGE } from './passwordRules.js';
 
 const INITIAL_STUDENTS = [
   { id: 1, full_name: 'Rahul Sharma', email: 'rahul@example.com', password: 'password123', college: 'Chitkara University, Punjab Campus', course: 'BCA', availability: 'Weekdays', bio: 'Frontend-focused BCA student who enjoys turning ideas into useful, accessible interfaces. Currently building experience through part-time roles and peer learning.', skills: ['React', 'JavaScript', 'CSS', 'Figma', 'Git'], resume_label: 'Rahul_Sharma_Resume.pdf', projects: [{ title: 'Campus event finder', stack: 'React · REST API', description: 'A responsive student event discovery app with search and category filters.', repoUrl: 'https://github.com/', liveUrl: '' }, { title: 'Cafe ordering interface', stack: 'HTML · CSS · JavaScript', description: 'A mobile-first ordering flow designed for quick counter pickups.', repoUrl: '', liveUrl: '' }] },
@@ -891,6 +891,33 @@ const mockApi = {
         });
     }),
 
+  getStudentSessionEarnings: async (teacherId) =>
+    asyncWrap(() => {
+      skillSessions = loadStoredSessions();
+      sessionBookings = loadStoredBookings();
+      const ownedSessions = new Map(skillSessions.filter((session) => Number(session.student_id) === Number(teacherId)).map((session) => [Number(session.id), session]));
+      return sessionBookings
+        .filter((booking) => {
+          const session = ownedSessions.get(Number(booking.session_id)) || booking.sessionSnapshot;
+          return Number(booking.amountPaid) > 0 && Number(session?.student_id) === Number(teacherId);
+        })
+        .map((booking) => {
+          const session = ownedSessions.get(Number(booking.session_id)) || booking.sessionSnapshot;
+          return {
+            bookingId: booking.id,
+            sessionId: booking.session_id,
+            sessionTitle: session.title,
+            sessionTime: session.time,
+            amountPaid: Number(booking.amountPaid),
+            paymentId: booking.paymentId || '',
+            status: booking.status || 'Booked',
+            bookedAt: booking.createdAt || null,
+            refund: booking.refund || null,
+          };
+        })
+        .sort((a, b) => new Date(b.bookedAt || 0) - new Date(a.bookedAt || 0));
+    }),
+
   bookSkillSession: async (studentId, sessionId, payment = {}) =>
     asyncWrap(() => {
       skillSessions = loadStoredSessions();
@@ -908,7 +935,7 @@ const mockApi = {
       const fee = Number(session.fee) || 0;
       if (fee > 0 && (!payment.paymentId || Number(payment.amountPaid) !== fee)) throw new Error('A completed payment is required for this session.');
       session.seats = Math.max(0, Number(session.seats) - 1);
-      sessionBookings.push({ id: Date.now(), student_id: Number(studentId), session_id: Number(sessionId), status: 'Booked', ...(fee > 0 ? { paymentId: payment.paymentId, amountPaid: fee } : {}) });
+      sessionBookings.push({ id: Date.now(), student_id: Number(studentId), session_id: Number(sessionId), status: 'Booked', createdAt: new Date().toISOString(), ...(fee > 0 ? { paymentId: payment.paymentId, amountPaid: fee } : {}) });
       saveStoredSessions(skillSessions);
       saveStoredBookings(sessionBookings);
       return { message: 'Session booked.', seats: session.seats };

@@ -1,0 +1,51 @@
+.earnings-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+
+.earnings-summary-grid article,
+.earnings-history-panel {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+}
+
+.earnings-summary-grid article { display: grid; gap: 10px; }
+.earnings-summary-grid article > span { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.earnings-summary-grid article > span svg { color: var(--green); }
+.earnings-summary-grid strong { color: var(--ink); font-size: 27px; }
+.earnings-summary-grid small { color: var(--muted); font-size: 11px; }
+
+.earnings-history-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+.earnings-history-heading .small-heading { margin: 0 0 5px; color: var(--green); }
+.earnings-history-heading h2 { margin: 0; color: var(--ink); font-size: 20px; }
+.earnings-history-heading > span { color: var(--muted); font-size: 11px; }
+.earnings-history-list { display: grid; }
+.earnings-history-row { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+.earnings-history-icon { width: 36px; height: 36px; flex: 0 0 36px; display: grid; place-items: center; border-radius: 10px; color: var(--green); background: var(--light-green); }
+.earnings-history-icon.refunded { color: var(--accent-gold-text); background: var(--accent-gold-bg); }
+.earnings-history-main { min-width: 0; flex: 1; display: grid; gap: 4px; }
+.earnings-history-main strong { overflow: hidden; color: var(--ink); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.earnings-history-main span { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; }
+.earnings-history-main small { overflow-wrap: anywhere; color: var(--muted); font-size: 10px; }
+.earnings-history-amount { display: grid; justify-items: end; gap: 5px; }
+.earnings-history-amount strong { color: var(--ink); font-size: 14px; }
+.earnings-status { color: var(--green); font-size: 10px; font-weight: 800; }
+.earnings-status.refunded { color: var(--accent-gold-text); }
+.earnings-empty { padding: 38px 12px; color: var(--muted); text-align: center; }
+.earnings-empty h3 { margin: 10px 0 4px; color: var(--ink); font-size: 16px; }
+.earnings-empty p { margin: 0; font-size: 12px; }
+.earnings-error { display: flex; align-items: center; gap: 8px; margin: 15px 0; color: var(--error); font-size: 12px; }
+.earnings-error button { padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: var(--surface); cursor: pointer; }
+
+@media (max-width: 700px) {
+  .earnings-summary-grid { grid-template-columns: 1fr; gap: 9px; }
+  .earnings-summary-grid article { grid-template-columns: 1fr auto; align-items: center; gap: 6px; padding: 14px; }
+  .earnings-summary-grid article > span { grid-column: 1; }
+  .earnings-summary-grid strong { grid-column: 2; grid-row: 1 / span 2; font-size: 23px; }
+  .earnings-summary-grid small { grid-column: 1; }
+  .earnings-history-panel { padding: 15px; }
+}
