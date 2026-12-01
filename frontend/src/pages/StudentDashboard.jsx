@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import JobCardStudent from '../components/JobCardStudent';
 import StudentSidebar from '../components/StudentSidebar';
@@ -7,13 +7,39 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { useDispatch, useSelector } from 'react-redux';
 import { loadActiveJobs } from '../store/jobsSlice';
-import { Search, Sparkles, Bookmark, RefreshCw, FileText, XCircle } from 'lucide-react';
+import { Search, Sparkles, Bookmark, RefreshCw, FileText, XCircle, RotateCcw, Clock3, Building2, ArrowRight } from 'lucide-react';
+import { getRecentlyViewedJobs, RECENTLY_VIEWED_UPDATED_EVENT } from '../utils/recentlyViewedJobs';
 
 import SkillExchangePage from './SkillExchangePage';
 import MySessionsPage from './MySessionsPage';
 import BookedSessionsPage from './BookedSessionsPage';
 import MyApplicationsPage from './MyApplicationsPage';
 import SessionEarningsPage from './SessionEarningsPage';
+
+function parsePayAmount(payValue) {
+  if (typeof payValue === 'number') {
+    return Number.isFinite(payValue) ? payValue : null;
+  }
+  if (typeof payValue !== 'string') return null;
+  const cleaned = payValue.replace(/,/g, '');
+  const match = cleaned.match(/\d+(?:\.\d+)?/);
+  if (!match) return null;
+  const amount = Number(match[0]);
+  return Number.isFinite(amount) ? amount : null;
+}
+
+function normalizeWorkType(value) {
+  return String(value || 'On-site')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '');
+}
+
+function parseJobTimestamp(createdAt) {
+  if (!createdAt) return null;
+  const parsed = Date.parse(createdAt);
+  return Number.isNaN(parsed) ? null : parsed;
+}
 
 export default function StudentDashboard() {
   const { user } = useAuth();
@@ -26,8 +52,12 @@ export default function StudentDashboard() {
   const [studentApplications, setStudentApplications] = useState([]);
   const [filterTab, setFilterTab] = useState('all'); // 'all' | 'accepted' | 'applied' | 'saved'
   const [searchTerm, setSearchTerm] = useState('');
+  const [workTypeFilter, setWorkTypeFilter] = useState('all');
+  const [minPay, setMinPay] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [recentVersion, setRecentVersion] = useState(0);
   const initialTab = searchParams.get('tab') || searchParams.get('page') || location.state?.activePage || 'jobs';
   const [activePage, setActivePage] = useState(initialTab);
 
@@ -88,6 +118,21 @@ export default function StudentDashboard() {
       window.removeEventListener('storage', handleSync);
     };
   }, [user?.id]);
+
+  useEffect(() => {
+    const handleRecentSync = () => setRecentVersion((version) => version + 1);
+    window.addEventListener(RECENTLY_VIEWED_UPDATED_EVENT, handleRecentSync);
+    window.addEventListener('storage', handleRecentSync);
+    return () => {
+      window.removeEventListener(RECENTLY_VIEWED_UPDATED_EVENT, handleRecentSync);
+      window.removeEventListener('storage', handleRecentSync);
+    };
+  }, []);
+
+  const recentlyViewedJobs = useMemo(
+    () => (recentVersion >= 0 ? getRecentlyViewedJobs(user?.id) : []),
+    [user?.id, recentVersion]
+  );
 
   const appliedJobIds = useMemo(() => {
     return studentApplications.map((a) => Number(a.job_id));
@@ -157,9 +202,29 @@ export default function StudentDashboard() {
     });
   }, [jobs, acceptedJobIds, rejectedJobIds]);
 
+  const hasActiveFilters = Boolean(
+    searchTerm.trim() ||
+    workTypeFilter !== 'all' ||
+    minPay.trim() !== '' ||
+    filterTab !== 'all' ||
+    sortBy !== 'newest'
+  );
+
+  const handleClearFilters = () => {
+    setSearchTerm('');
+    setWorkTypeFilter('all');
+    setMinPay('');
+    setSortBy('newest');
+    setFilterTab('all');
+  };
+
   const filteredJobs = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
-    return liveJobs.filter((job) => {
+    const minPayText = minPay.trim();
+    const minPayValue = minPayText === '' ? null : Number(minPayText);
+    const hasMinPay = minPayValue !== null && !Number.isNaN(minPayValue) && minPayValue >= 0;
+
+    const matchingJobs = liveJobs.filter((job) => {
       const matchesSearch =
         !term ||
         `${job.title} ${job.location} ${job.type} ${job.company} ${job.recruiter_name || ''}`
@@ -177,9 +242,53 @@ export default function StudentDashboard() {
         matchesFilter = savedJobIds.includes(job.id);
       }
 
-      return matchesSearch && matchesFilter;
+      const matchesWorkType =
+        workTypeFilter === 'all' ||
+        normalizeWorkType(job.type) === normalizeWorkType(workTypeFilter);
+
+      const jobPay = parsePayAmount(job.pay);
+      const matchesMinPay = !hasMinPay || (jobPay !== null && jobPay >= minPayValue);
+
+      return matchesSearch && matchesFilter && matchesWorkType && matchesMinPay;
     });
-  }, [liveJobs, searchTerm, filterTab, savedJobIds, appliedJobIds, acceptedJobIds, rejectedJobIds]);
+
+    return [...matchingJobs].sort((a, b) => {
+      if (sortBy === 'pay-desc' || sortBy === 'pay-asc') {
+        const payA = parsePayAmount(a.pay);
+        const payB = parsePayAmount(b.pay);
+        if (payA === null && payB === null) return 0;
+        if (payA === null) return 1;
+        if (payB === null) return -1;
+        return sortBy === 'pay-desc' ? payB - payA : payA - payB;
+      }
+
+      if (sortBy === 'company') {
+        return (a.company || '').localeCompare(b.company || '', undefined, { sensitivity: 'base' });
+      }
+
+      if (sortBy === 'newest') {
+        const timeA = parseJobTimestamp(a.created_at);
+        const timeB = parseJobTimestamp(b.created_at);
+        if (timeA === null && timeB === null) return 0;
+        if (timeA === null) return 1;
+        if (timeB === null) return -1;
+        return timeB - timeA;
+      }
+
+      return 0;
+    });
+  }, [
+    liveJobs,
+    searchTerm,
+    filterTab,
+    workTypeFilter,
+    minPay,
+    sortBy,
+    savedJobIds,
+    appliedJobIds,
+    acceptedJobIds,
+    rejectedJobIds,
+  ]);
 
   return (
     <div className="dashboard-screen student-screen">
@@ -299,6 +408,58 @@ export default function StudentDashboard() {
             </div>
           </div>
 
+          <div className="job-advanced-filters" aria-label="Job filters and sorting">
+            <label className="job-filter-control" htmlFor="workTypeFilter">
+              <span>Work type</span>
+              <select
+                id="workTypeFilter"
+                value={workTypeFilter}
+                onChange={(e) => setWorkTypeFilter(e.target.value)}
+              >
+                <option value="all">All types</option>
+                <option value="Remote">Remote</option>
+                <option value="Hybrid">Hybrid</option>
+                <option value="On-site">On-site</option>
+              </select>
+            </label>
+
+            <label className="job-filter-control" htmlFor="minPayFilter">
+              <span>Min pay (₹/hr)</span>
+              <input
+                id="minPayFilter"
+                type="number"
+                min="0"
+                step="10"
+                placeholder="e.g. 200"
+                value={minPay}
+                onChange={(e) => setMinPay(e.target.value)}
+              />
+            </label>
+
+            <label className="job-filter-control" htmlFor="jobSortSelect">
+              <span>Sort by</span>
+              <select
+                id="jobSortSelect"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+              >
+                <option value="newest">Newest first</option>
+                <option value="pay-desc">Highest pay first</option>
+                <option value="pay-asc">Lowest pay first</option>
+                <option value="company">Company name (A–Z)</option>
+              </select>
+            </label>
+
+            <button
+              type="button"
+              className="clear-filters-btn"
+              onClick={handleClearFilters}
+              disabled={!hasActiveFilters}
+            >
+              <RotateCcw size={14} /> Clear filters
+            </button>
+          </div>
+
           {loading ? (
             <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--muted)' }}>
               <RefreshCw size={24} className="spin-icon" style={{ marginBottom: '10px' }} />
@@ -310,8 +471,8 @@ export default function StudentDashboard() {
                 <Search size={22} />
               </span>
               <h3>
-                {searchTerm
-                  ? 'No roles match that search'
+                {searchTerm || workTypeFilter !== 'all' || minPay.trim() !== ''
+                  ? 'No roles match your filters'
                   : filterTab === 'accepted'
                   ? 'No accepted applications yet'
                   : filterTab === 'rejected'
@@ -323,8 +484,8 @@ export default function StudentDashboard() {
                   : 'New opportunities are on their way'}
               </h3>
               <p>
-                {searchTerm
-                  ? 'Try another job title or location.'
+                {searchTerm || workTypeFilter !== 'all' || minPay.trim() !== ''
+                  ? 'Try adjusting your search, work type, or minimum pay filter.'
                   : filterTab === 'accepted'
                   ? 'When recruiters accept your application, you will be notified here and can chat directly.'
                   : filterTab === 'rejected'
@@ -335,6 +496,15 @@ export default function StudentDashboard() {
                   ? 'Click "Save " on any job to keep track of roles you like.'
                   : 'Check back soon — recruiters can publish jobs here anytime.'}
               </p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className="clear-filters-btn empty-reset-btn"
+                  onClick={handleClearFilters}
+                >
+                  <RotateCcw size={14} /> Reset filters
+                </button>
+              )}
             </div>
           ) : (
             <div id="studentJobsList" className="student-jobs-grid">
@@ -352,6 +522,60 @@ export default function StudentDashboard() {
                   />
                 );
               })}
+            </div>
+          )}
+        </section>
+
+        {/* Recently Viewed Jobs */}
+        <section className="student-recent-jobs-section" aria-label="Recently viewed jobs">
+          <div className="recent-jobs-header">
+            <div>
+              <p className="small-heading">RECENTLY VIEWED</p>
+              <h2>Recently viewed jobs</h2>
+            </div>
+            <span className="recent-jobs-count">
+              {recentlyViewedJobs.length} / 5 saved in history
+            </span>
+          </div>
+
+          {recentlyViewedJobs.length === 0 ? (
+            <div className="recent-jobs-empty">
+              <Clock3 size={18} />
+              <p>You have not viewed any jobs yet. Open a job to see your last 5 viewed roles here.</p>
+            </div>
+          ) : (
+            <div className="recent-jobs-grid">
+              {recentlyViewedJobs.map((recentJob) => (
+                <article className="recent-job-item" key={recentJob.id}>
+                  <div className="recent-job-info">
+                    <h3>{recentJob.title}</h3>
+                    <p className="recent-job-company">
+                      <Building2 size={13} /> {recentJob.company}
+                    </p>
+                    {(recentJob.type || recentJob.pay) && (
+                      <p className="recent-job-meta">
+                        {[
+                          recentJob.type,
+                          recentJob.pay
+                            ? (String(recentJob.pay).startsWith('₹') || String(recentJob.pay).startsWith('Rs')
+                                ? recentJob.pay
+                                : `₹${recentJob.pay}/hr`)
+                            : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
+                    )}
+                  </div>
+                  <Link
+                    to={`/jobs/${recentJob.id}`}
+                    state={{ from: '/student', fromName: 'Job opportunities', activePage: 'jobs' }}
+                    className="recent-job-link"
+                  >
+                    Open job <ArrowRight size={14} />
+                  </Link>
+                </article>
+              ))}
             </div>
           )}
         </section>

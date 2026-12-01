@@ -413,6 +413,7 @@ const mockApi = {
         vacancies,
         description: job.description,
         status: vacancies <= 0 ? 'Paused' : job.status,
+        created_at: job.created_at || null,
         posted: 'recently',
       };
     }),
@@ -458,6 +459,7 @@ const mockApi = {
             vacancies,
             description: job.description,
             status: vacancies <= 0 ? 'Paused' : job.status,
+            created_at: job.created_at || null,
             posted: 'recently',
           };
         });
