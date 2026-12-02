@@ -77,25 +77,6 @@ export default function MyApplicationsPage({ user, onNavigate }) {
     };
   }, [liveApplications, liveSavedJobs]);
 
-  const analytics = useMemo(() => {
-    const total = liveApplications.length;
-    const toPercent = (count) => (total > 0 ? Math.round((count / total) * 100) : 0);
-    const toExactPercent = (count) => (total > 0 ? (count / total) * 100 : 0);
-
-    return {
-      total,
-      pending: counts.applied,
-      accepted: counts.accepted,
-      rejected: counts.rejected,
-      pendingPct: toPercent(counts.applied),
-      acceptedPct: toPercent(counts.accepted),
-      rejectedPct: toPercent(counts.rejected),
-      pendingWidth: toExactPercent(counts.applied),
-      acceptedWidth: toExactPercent(counts.accepted),
-      rejectedWidth: toExactPercent(counts.rejected),
-    };
-  }, [liveApplications.length, counts]);
-
   const visibleItems = useMemo(() => {
     const source = activeTab === 'saved'
       ? liveSavedJobs.map((job) => ({ ...job, job_title: job.title, company_name: job.company, work_type: job.type, status: 'Saved' }))
@@ -117,122 +98,10 @@ export default function MyApplicationsPage({ user, onNavigate }) {
         </div>
         <div className="application-hero-stat">
           <BriefcaseBusiness size={19} />
-          <strong>{analytics.total}</strong>
+          <strong>{liveApplications.length}</strong>
           <span>applications sent</span>
         </div>
       </section>
-
-      {!loading && !error && (
-        <section className="applications-analytics" aria-label="Application analytics">
-          <div className="applications-analytics-heading">
-            <div>
-              <p className="small-heading">APPLICATION ANALYTICS</p>
-              <h2>Status overview</h2>
-            </div>
-            <span className="analytics-total-pill">
-              {analytics.total === 0
-                ? 'No applications submitted yet'
-                : `${analytics.total} total application${analytics.total === 1 ? '' : 's'}`}
-            </span>
-          </div>
-
-          <div className="analytics-cards-grid">
-            <article className="analytics-stat-card total">
-              <div className="analytics-stat-top">
-                <span>Total applications</span>
-                <strong>{analytics.total}</strong>
-              </div>
-              <div className="analytics-card-bar">
-                <div
-                  className="analytics-card-fill total"
-                  style={{ width: analytics.total > 0 ? '100%' : '0%' }}
-                />
-              </div>
-              <p>{analytics.total > 0 ? '100% of tracked applications' : '0% — no applications yet'}</p>
-            </article>
-
-            <article className="analytics-stat-card pending">
-              <div className="analytics-stat-top">
-                <span>Pending (Applied)</span>
-                <strong>{analytics.pending}</strong>
-              </div>
-              <div className="analytics-card-bar">
-                <div
-                  className="analytics-card-fill pending"
-                  style={{ width: `${analytics.pendingWidth}%` }}
-                />
-              </div>
-              <p>{analytics.pendingPct}% of total</p>
-            </article>
-
-            <article className="analytics-stat-card accepted">
-              <div className="analytics-stat-top">
-                <span>Accepted</span>
-                <strong>{analytics.accepted}</strong>
-              </div>
-              <div className="analytics-card-bar">
-                <div
-                  className="analytics-card-fill accepted"
-                  style={{ width: `${analytics.acceptedWidth}%` }}
-                />
-              </div>
-              <p>{analytics.acceptedPct}% of total</p>
-            </article>
-
-            <article className="analytics-stat-card rejected">
-              <div className="analytics-stat-top">
-                <span>Rejected</span>
-                <strong>{analytics.rejected}</strong>
-              </div>
-              <div className="analytics-card-bar">
-                <div
-                  className="analytics-card-fill rejected"
-                  style={{ width: `${analytics.rejectedWidth}%` }}
-                />
-              </div>
-              <p>{analytics.rejectedPct}% of total</p>
-            </article>
-          </div>
-
-          <div className="analytics-distribution">
-            <div className="analytics-distribution-header">
-              <span>Status proportion</span>
-              <div className="analytics-legend">
-                <span><i className="legend-dot pending" /> Pending {analytics.pendingPct}%</span>
-                <span><i className="legend-dot accepted" /> Accepted {analytics.acceptedPct}%</span>
-                <span><i className="legend-dot rejected" /> Rejected {analytics.rejectedPct}%</span>
-              </div>
-            </div>
-            <div
-              className="analytics-proportion-bar"
-              role="img"
-              aria-label={`Application proportions: ${analytics.pendingPct}% pending, ${analytics.acceptedPct}% accepted, ${analytics.rejectedPct}% rejected`}
-            >
-              {analytics.pendingWidth > 0 && (
-                <div
-                  className="proportion-segment pending"
-                  style={{ width: `${analytics.pendingWidth}%` }}
-                  title={`Pending (Applied): ${analytics.pending} (${analytics.pendingPct}%)`}
-                />
-              )}
-              {analytics.acceptedWidth > 0 && (
-                <div
-                  className="proportion-segment accepted"
-                  style={{ width: `${analytics.acceptedWidth}%` }}
-                  title={`Accepted: ${analytics.accepted} (${analytics.acceptedPct}%)`}
-                />
-              )}
-              {analytics.rejectedWidth > 0 && (
-                <div
-                  className="proportion-segment rejected"
-                  style={{ width: `${analytics.rejectedWidth}%` }}
-                  title={`Rejected: ${analytics.rejected} (${analytics.rejectedPct}%)`}
-                />
-              )}
-            </div>
-          </div>
-        </section>
-      )}
 
       <section className="applications-panel">
         <div className="applications-panel-heading">
