@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, BadgeCheck, BriefcaseBusiness, Clock3, History, MapPin } from 'lucide-react';
+import { ArrowLeft, Building2, ChevronRight, Clock3, History, MapPin } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import StudentSidebar from '../components/StudentSidebar';
 import { useAuth } from '../context/AuthContext';
@@ -117,66 +117,48 @@ export default function RecentlyViewedJobsPage() {
                 </Link>
               </div>
             ) : (
-              <div className="student-jobs-grid recently-viewed-grid">
-                {recentlyViewedJobs.map((job) => {
-                  const initials = (job.company || 'KE')
-                    .split(' ')
-                    .filter(Boolean)
-                    .map((word) => word[0])
-                    .join('')
-                    .slice(0, 2)
-                    .toUpperCase();
+              <div className="recent-history-list" role="list">
+                {recentlyViewedJobs.map((job, index) => {
                   const payLabel = formatPayLabel(job.pay);
 
                   return (
-                    <article className="student-job-card compact-job-card recent-job-card" key={job.id}>
-                      <div className="job-card-top">
-                        <span className="status active">Recently viewed</span>
-                        <span className="recent-viewed-time">{formatViewedTime(job.viewedAt)}</span>
-                      </div>
+                    <Link
+                      key={job.id}
+                      to={`/jobs/${job.id}`}
+                      state={{ from: '/recently-viewed', fromName: 'Recently viewed jobs' }}
+                      className="recent-history-row"
+                      role="listitem"
+                    >
+                      <span className="recent-history-index" aria-hidden="true">
+                        {index + 1}
+                      </span>
 
-                      <div className="compact-job-heading">
-                        <span className="company-mark">{initials}</span>
-                        <div>
+                      <div className="recent-history-main">
+                        <div className="recent-history-title-line">
                           <h3>{job.title}</h3>
-                          <p className="company-line">
-                            {job.company || 'Kairos Employer'} <BadgeCheck size={14} aria-label="Verified employer" />
-                          </p>
+                          {job.type && <span className="recent-history-type">{job.type}</span>}
+                        </div>
+
+                        <div className="recent-history-meta">
+                          <span>
+                            <Building2 size={13} /> {job.company || 'Kairos Employer'}
+                          </span>
+                          {job.location && (
+                            <span>
+                              <MapPin size={13} /> {job.location}
+                            </span>
+                          )}
+                          {payLabel && <span>{payLabel}</span>}
                         </div>
                       </div>
 
-                      <div className="job-facts">
-                        {job.type && (
-                          <span>
-                            <BriefcaseBusiness size={11} style={{ marginRight: '3px', verticalAlign: 'middle' }} />
-                            {job.type}
-                          </span>
-                        )}
-                        {job.location && (
-                          <span>
-                            <MapPin size={11} style={{ marginRight: '3px', verticalAlign: 'middle' }} />
-                            {job.location}
-                          </span>
-                        )}
-                        {job.hours && (
-                          <span>
-                            <Clock3 size={11} style={{ marginRight: '3px', verticalAlign: 'middle' }} />
-                            {job.hours}
-                          </span>
-                        )}
-                        {payLabel && <span>{payLabel}</span>}
+                      <div className="recent-history-right">
+                        <span className="recent-viewed-time">
+                          <Clock3 size={12} /> {formatViewedTime(job.viewedAt)}
+                        </span>
+                        <ChevronRight size={16} className="recent-history-arrow" />
                       </div>
-
-                      <div className="job-card-actions">
-                        <Link
-                          to={`/jobs/${job.id}`}
-                          state={{ from: '/recently-viewed', fromName: 'Recently viewed jobs' }}
-                          className="job-details-link"
-                        >
-                          View details <span>→</span>
-                        </Link>
-                      </div>
-                    </article>
+                    </Link>
                   );
                 })}
               </div>

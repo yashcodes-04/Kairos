@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import JobCardStudent from '../components/JobCardStudent';
@@ -9,11 +9,9 @@ import { useDispatch, useSelector } from 'react-redux';
 import { loadActiveJobs } from '../store/jobsSlice';
 import {
   Search,
-  Sparkles,
   Bookmark,
   RefreshCw,
   FileText,
-  XCircle,
   RotateCcw,
   SlidersHorizontal,
   X,
@@ -21,7 +19,6 @@ import {
 import {
   filterAndSortJobs,
   getUniqueLocations,
-  normalizeWorkType,
 } from '../utils/jobFilters';
 
 import SkillExchangePage from './SkillExchangePage';
@@ -37,8 +34,6 @@ const WORK_TYPE_OPTIONS = [
   { value: 'On-site', label: 'On-site' },
 ];
 
-const MIN_PAY_PRESETS = ['', '150', '200', '250'];
-
 export default function StudentDashboard() {
   const { user } = useAuth();
   const dispatch = useDispatch();
@@ -48,12 +43,17 @@ export default function StudentDashboard() {
   const jobs = useSelector((state) => state.jobs.active);
   const [savedJobIds, setSavedJobIds] = useState([]);
   const [studentApplications, setStudentApplications] = useState([]);
-  const [filterTab, setFilterTab] = useState('all'); // 'all' | 'accepted' | 'applied' | 'saved'
+  const [filterTab, setFilterTab] = useState('all'); // 'all' | 'applied' | 'saved'
   const [searchTerm, setSearchTerm] = useState('');
   const [workTypeFilter, setWorkTypeFilter] = useState('all');
   const [locationFilter, setLocationFilter] = useState('all');
   const [minPay, setMinPay] = useState('');
   const [sortBy, setSortBy] = useState('newest');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [draftWorkType, setDraftWorkType] = useState('all');
+  const [draftLocation, setDraftLocation] = useState('all');
+  const [draftMinPay, setDraftMinPay] = useState('');
+  const filtersPopoverRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const initialTab = searchParams.get('tab') || searchParams.get('page') || location.state?.activePage || 'jobs';
@@ -120,6 +120,28 @@ export default function StudentDashboard() {
       window.removeEventListener('storage', handleSync);
     };
   }, [user?.id]);
+
+  useEffect(() => {
+    if (!filtersOpen) return;
+
+    const handleOutsideClick = (event) => {
+      if (filtersPopoverRef.current && !filtersPopoverRef.current.contains(event.target)) {
+        setFiltersOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setFiltersOpen(false);
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('touchstart', handleOutsideClick);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('touchstart', handleOutsideClick);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [filtersOpen]);
 
   const appliedJobIds = useMemo(() => {
     return studentApplications.map((a) => Number(a.job_id));
@@ -191,23 +213,44 @@ export default function StudentDashboard() {
 
   const availableLocations = useMemo(() => getUniqueLocations(liveJobs), [liveJobs]);
 
-  const workTypeCounts = useMemo(() => {
-    const counts = { all: liveJobs.length, Remote: 0, Hybrid: 0, 'On-site': 0 };
-    liveJobs.forEach((job) => {
-      const normalized = normalizeWorkType(job.type);
-      if (normalized === 'remote') counts.Remote += 1;
-      else if (normalized === 'hybrid') counts.Hybrid += 1;
-      else if (normalized === 'onsite') counts['On-site'] += 1;
-    });
-    return counts;
-  }, [liveJobs]);
+  const appliedDropdownFilterCount =
+    (workTypeFilter !== 'all' ? 1 : 0) +
+    (locationFilter !== 'all' ? 1 : 0) +
+    (minPay.trim() !== '' ? 1 : 0);
+
+  const toggleFiltersPopover = () => {
+    if (!filtersOpen) {
+      setDraftWorkType(workTypeFilter);
+      setDraftLocation(locationFilter);
+      setDraftMinPay(minPay);
+    }
+    setFiltersOpen((prev) => !prev);
+  };
+
+  const handleApplyPopoverFilters = (event) => {
+    event.preventDefault();
+    setWorkTypeFilter(draftWorkType);
+    setLocationFilter(draftLocation);
+    setMinPay(draftMinPay);
+    setFiltersOpen(false);
+  };
+
+  const handleClearPopoverFilters = () => {
+    setDraftWorkType('all');
+    setDraftLocation('all');
+    setDraftMinPay('');
+    setWorkTypeFilter('all');
+    setLocationFilter('all');
+    setMinPay('');
+    setFiltersOpen(false);
+  };
 
   const activeFiltersList = useMemo(() => {
     const items = [];
     if (searchTerm.trim()) {
       items.push({
         key: 'search',
-        label: `Keyword: "${searchTerm.trim()}"`,
+        label: `Search: "${searchTerm.trim()}"`,
         onClear: () => setSearchTerm(''),
       });
     }
@@ -234,28 +277,28 @@ export default function StudentDashboard() {
     }
     if (filterTab !== 'all') {
       const tabNames = {
-        accepted: 'Accepted',
-        rejected: 'Rejected',
         applied: 'Applied',
         saved: 'Saved',
       };
       items.push({
         key: 'tab',
-        label: `Status: ${tabNames[filterTab] || filterTab}`,
+        label: `Tab: ${tabNames[filterTab] || filterTab}`,
         onClear: () => setFilterTab('all'),
       });
     }
     return items;
   }, [searchTerm, workTypeFilter, locationFilter, minPay, filterTab]);
 
-  const hasActiveFilters = activeFiltersList.length > 0 || sortBy !== 'newest';
+  const hasActiveFilters = activeFiltersList.length > 0;
 
   const handleClearFilters = () => {
     setSearchTerm('');
     setWorkTypeFilter('all');
     setLocationFilter('all');
     setMinPay('');
-    setSortBy('newest');
+    setDraftWorkType('all');
+    setDraftLocation('all');
+    setDraftMinPay('');
     setFilterTab('all');
   };
 
@@ -329,302 +372,260 @@ export default function StudentDashboard() {
         )}
 
         {/* Jobs Section */}
-        <section id="live-jobs" className="student-jobs-section jobs-board-section">
-          <div className="jobs-search-hero">
-            <div className="jobs-search-hero-head">
-              <div>
-                <p className="small-heading">LIVE OPPORTUNITIES</p>
-                <h2>
-                  {filterTab === 'accepted'
-                    ? 'Accepted Applications'
-                    : filterTab === 'rejected'
-                    ? 'Declined Applications'
-                    : filterTab === 'applied'
-                    ? 'Your Applied Roles'
-                    : filterTab === 'saved'
-                    ? 'Your Saved Jobs'
-                    : 'Explore job opportunities'}
-                </h2>
-              </div>
-              <span className="jobs-results-badge">
-                {filteredJobs.length} {filteredJobs.length === 1 ? 'role' : 'roles'} shown
-              </span>
+        <section id="live-jobs" className="student-jobs-section">
+          <div className="student-section-bar">
+            <div>
+              <p className="small-heading">LIVE OPPORTUNITIES</p>
+              <h2>
+                {filterTab === 'applied'
+                  ? 'Your Applied Roles'
+                  : filterTab === 'saved'
+                  ? 'Your Saved Jobs'
+                  : 'Jobs available now'}
+              </h2>
             </div>
 
-            <label className="jobs-top-search-box" htmlFor="jobSearch">
-              <Search size={18} style={{ color: 'var(--green)', flexShrink: 0 }} />
-              <input
-                id="jobSearch"
-                type="search"
-                placeholder="Search by job title, company, recruiter, industry, or keywords..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-              {searchTerm && (
+            <div className="job-tools">
+              <div className="tab-pills-group" role="tablist" aria-label="Job status filter">
                 <button
                   type="button"
-                  className="search-clear-icon-btn"
-                  onClick={() => setSearchTerm('')}
-                  aria-label="Clear search term"
+                  role="tab"
+                  aria-selected={filterTab === 'all'}
+                  className={`text-action ${filterTab === 'all' ? 'selected' : ''}`}
+                  onClick={() => setFilterTab('all')}
                 >
-                  <X size={15} />
+                  All ({liveJobs.length})
                 </button>
-              )}
-            </label>
-          </div>
 
-          <div className="jobs-board-layout">
-            {/* Left-side Filter Panel */}
-            <aside className="jobs-filter-sidebar" aria-label="Job filters">
-              <div className="jobs-filter-sidebar-head">
-                <div>
-                  <SlidersHorizontal size={15} />
-                  <h3>Filters</h3>
-                  {activeFiltersList.length > 0 && (
-                    <span className="filter-count-pill">{activeFiltersList.length}</span>
-                  )}
-                </div>
                 <button
                   type="button"
-                  className="sidebar-clear-btn"
-                  onClick={handleClearFilters}
-                  disabled={!hasActiveFilters}
+                  role="tab"
+                  aria-selected={filterTab === 'applied'}
+                  className={`text-action ${filterTab === 'applied' ? 'selected' : ''}`}
+                  onClick={() => setFilterTab('applied')}
                 >
-                  Clear all
+                  <FileText size={12} style={{ marginRight: '3px' }} /> Applied ({appliedJobIds.length})
+                </button>
+
+                <button
+                  id="savedJobsButton"
+                  type="button"
+                  role="tab"
+                  aria-selected={filterTab === 'saved'}
+                  className={`text-action ${filterTab === 'saved' ? 'selected' : ''}`}
+                  onClick={() => setFilterTab('saved')}
+                >
+                  <Bookmark size={12} style={{ marginRight: '3px' }} /> Saved ({savedJobIds.length})
                 </button>
               </div>
 
-              <div className="filter-group">
-                <span className="filter-group-label">Work type</span>
-                <div className="filter-radio-list" role="radiogroup" aria-label="Filter by work type">
-                  {WORK_TYPE_OPTIONS.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={workTypeFilter === option.value}
-                      className={`filter-option-btn ${workTypeFilter === option.value ? 'active' : ''}`}
-                      onClick={() => setWorkTypeFilter(option.value)}
-                    >
-                      <span>{option.label}</span>
-                      <small>{workTypeCounts[option.value] ?? 0}</small>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="filter-group">
-                <label className="filter-group-label" htmlFor="locationFilter">
-                  Location
+              <div className="job-controls-row">
+                <label className="search-box" htmlFor="jobSearch">
+                  <Search size={15} style={{ color: 'var(--muted)', flexShrink: 0 }} />
+                  <input
+                    id="jobSearch"
+                    type="search"
+                    placeholder="Search jobs, companies, or keywords"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
                 </label>
-                <select
-                  id="locationFilter"
-                  value={locationFilter}
-                  onChange={(e) => setLocationFilter(e.target.value)}
-                >
-                  <option value="all">All locations ({availableLocations.length})</option>
-                  {availableLocations.map((loc) => (
-                    <option key={loc} value={loc}>
-                      {loc}
-                    </option>
-                  ))}
-                </select>
-              </div>
 
-              <div className="filter-group">
-                <label className="filter-group-label" htmlFor="minPayFilter">
-                  Minimum pay (₹/hr)
-                </label>
-                <input
-                  id="minPayFilter"
-                  type="number"
-                  min="0"
-                  step="10"
-                  placeholder="e.g. 200"
-                  value={minPay}
-                  onChange={(e) => setMinPay(e.target.value)}
-                />
-                <div className="pay-preset-row">
-                  {MIN_PAY_PRESETS.map((preset) => (
-                    <button
-                      key={preset || 'any'}
-                      type="button"
-                      className={`pay-preset-chip ${minPay === preset ? 'active' : ''}`}
-                      onClick={() => setMinPay(preset)}
-                    >
-                      {preset ? `₹${preset}+` : 'Any'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </aside>
-
-            {/* Main Job Results Column */}
-            <div className="jobs-results-main">
-              <div className="jobs-results-toolbar">
-                <div className="tab-pills-group" role="tablist" aria-label="Job status filter">
+                <div className="filters-popover-wrap" ref={filtersPopoverRef}>
                   <button
                     type="button"
-                    role="tab"
-                    aria-selected={filterTab === 'all'}
-                    className={`text-action ${filterTab === 'all' ? 'selected' : ''}`}
-                    onClick={() => setFilterTab('all')}
+                    className={`filters-popover-trigger ${filtersOpen || appliedDropdownFilterCount > 0 ? 'active' : ''}`}
+                    onClick={toggleFiltersPopover}
+                    aria-expanded={filtersOpen}
+                    aria-haspopup="dialog"
                   >
-                    All ({liveJobs.length})
+                    <SlidersHorizontal size={14} />
+                    <span>Filters</span>
+                    {appliedDropdownFilterCount > 0 && (
+                      <b className="filters-trigger-count">{appliedDropdownFilterCount}</b>
+                    )}
                   </button>
 
-                  {acceptedJobIds.length > 0 && (
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={filterTab === 'accepted'}
-                      className={`text-action accepted-tab ${filterTab === 'accepted' ? 'selected' : ''}`}
-                      onClick={() => setFilterTab('accepted')}
+                  {filtersOpen && (
+                    <form
+                      className="filters-popover-menu"
+                      role="dialog"
+                      aria-label="Job filters"
+                      onSubmit={handleApplyPopoverFilters}
                     >
-                      <Sparkles size={12} style={{ marginRight: '3px' }} /> Accepted ({acceptedJobIds.length})
-                    </button>
+                      <div className="filters-popover-header">
+                        <strong>Filter opportunities</strong>
+                        <button
+                          type="button"
+                          className="filters-popover-close"
+                          onClick={() => setFiltersOpen(false)}
+                          aria-label="Close filters"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+
+                      <div className="filters-popover-field">
+                        <span className="filters-popover-label">Work type</span>
+                        <div className="filters-worktype-pills" role="radiogroup" aria-label="Work type">
+                          {WORK_TYPE_OPTIONS.map((option) => (
+                            <button
+                              key={option.value}
+                              type="button"
+                              role="radio"
+                              aria-checked={draftWorkType === option.value}
+                              className={`filters-worktype-pill ${draftWorkType === option.value ? 'active' : ''}`}
+                              onClick={() => setDraftWorkType(option.value)}
+                            >
+                              {option.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <label className="filters-popover-field" htmlFor="locationFilter">
+                        <span className="filters-popover-label">Location</span>
+                        <select
+                          id="locationFilter"
+                          value={draftLocation}
+                          onChange={(e) => setDraftLocation(e.target.value)}
+                        >
+                          <option value="all">All locations</option>
+                          {availableLocations.map((loc) => (
+                            <option key={loc} value={loc}>
+                              {loc}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="filters-popover-field" htmlFor="minPayFilter">
+                        <span className="filters-popover-label">Minimum pay (₹/hr)</span>
+                        <input
+                          id="minPayFilter"
+                          type="number"
+                          min="0"
+                          step="10"
+                          placeholder="e.g. 200"
+                          value={draftMinPay}
+                          onChange={(e) => setDraftMinPay(e.target.value)}
+                        />
+                      </label>
+
+                      <div className="filters-popover-actions">
+                        <button
+                          type="button"
+                          className="filters-clear-btn"
+                          onClick={handleClearPopoverFilters}
+                        >
+                          Clear
+                        </button>
+                        <button type="submit" className="filters-apply-btn">
+                          Apply
+                        </button>
+                      </div>
+                    </form>
                   )}
-
-                  {rejectedJobIds.length > 0 && (
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={filterTab === 'rejected'}
-                      className={`text-action rejected-tab ${filterTab === 'rejected' ? 'selected' : ''}`}
-                      onClick={() => setFilterTab('rejected')}
-                    >
-                      <XCircle size={12} style={{ marginRight: '3px' }} /> Rejected ({rejectedJobIds.length})
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={filterTab === 'applied'}
-                    className={`text-action ${filterTab === 'applied' ? 'selected' : ''}`}
-                    onClick={() => setFilterTab('applied')}
-                  >
-                    <FileText size={12} style={{ marginRight: '3px' }} /> Applied ({appliedJobIds.length})
-                  </button>
-
-                  <button
-                    id="savedJobsButton"
-                    type="button"
-                    role="tab"
-                    aria-selected={filterTab === 'saved'}
-                    className={`text-action ${filterTab === 'saved' ? 'selected' : ''}`}
-                    onClick={() => setFilterTab('saved')}
-                  >
-                    <Bookmark size={12} style={{ marginRight: '3px' }} /> Saved ({savedJobIds.length})
-                  </button>
                 </div>
 
-                <label className="jobs-sort-control" htmlFor="jobSortSelect">
-                  <span>Sort by</span>
+                <label className="jobs-sort-inline" htmlFor="jobSortSelect">
+                  <span>Sort</span>
                   <select
                     id="jobSortSelect"
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
                   >
                     <option value="newest">Newest first</option>
-                    <option value="pay-desc">Highest pay first</option>
-                    <option value="pay-asc">Lowest pay first</option>
-                    <option value="company">Company name (A–Z)</option>
+                    <option value="pay-desc">Highest pay</option>
+                    <option value="pay-asc">Lowest pay</option>
+                    <option value="company">Company (A–Z)</option>
                   </select>
                 </label>
               </div>
-
-              {activeFiltersList.length > 0 && (
-                <div className="active-filters-bar" aria-label="Active filters">
-                  <span className="active-filters-label">Active filters:</span>
-                  {activeFiltersList.map((chip) => (
-                    <button
-                      key={chip.key}
-                      type="button"
-                      className="active-filter-chip"
-                      onClick={chip.onClear}
-                      aria-label={`Remove ${chip.label}`}
-                    >
-                      <span>{chip.label}</span>
-                      <X size={12} />
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    className="active-filters-clear-link"
-                    onClick={handleClearFilters}
-                  >
-                    Clear all
-                  </button>
-                </div>
-              )}
-
-              {loading ? (
-                <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--muted)' }}>
-                  <RefreshCw size={24} className="spin-icon" style={{ marginBottom: '10px' }} />
-                  <p>Loading available opportunities...</p>
-                </div>
-              ) : filteredJobs.length === 0 ? (
-                <div className="student-empty">
-                  <span>
-                    <Search size={22} />
-                  </span>
-                  <h3>
-                    {activeFiltersList.length > 0
-                      ? 'No roles match your filters'
-                      : filterTab === 'accepted'
-                      ? 'No accepted applications yet'
-                      : filterTab === 'rejected'
-                      ? 'No rejected applications'
-                      : filterTab === 'applied'
-                      ? 'You have not applied to any roles yet'
-                      : filterTab === 'saved'
-                      ? 'No saved jobs yet'
-                      : 'New opportunities are on their way'}
-                  </h3>
-                  <p>
-                    {activeFiltersList.length > 0
-                      ? 'Try broadening your keyword search, work type, location, or minimum salary.'
-                      : filterTab === 'accepted'
-                      ? 'When recruiters accept your application, you will be notified here and can chat directly.'
-                      : filterTab === 'rejected'
-                      ? 'If a recruiter does not move forward with an application, it will appear here.'
-                      : filterTab === 'applied'
-                      ? 'Browse live jobs and click "Apply Now" to start sending applications.'
-                      : filterTab === 'saved'
-                      ? 'Click "Save" on any job to keep track of roles you like.'
-                      : 'Check back soon — recruiters can publish jobs here anytime.'}
-                  </p>
-                  {hasActiveFilters && (
-                    <button
-                      type="button"
-                      className="clear-filters-btn empty-reset-btn"
-                      onClick={handleClearFilters}
-                    >
-                      <RotateCcw size={14} /> Clear all filters
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div id="studentJobsList" className="student-jobs-grid">
-                  {filteredJobs.map((job) => {
-                    const app = studentApplications.find((a) => Number(a.job_id) === Number(job.id));
-                    return (
-                      <JobCardStudent
-                        key={job.id}
-                        job={job}
-                        application={app}
-                        isApplied={appliedJobIds.includes(job.id)}
-                        isSaved={savedJobIds.includes(job.id)}
-                        onToggleApply={handleToggleApply}
-                        onToggleSave={handleToggleSave}
-                      />
-                    );
-                  })}
-                </div>
-              )}
             </div>
           </div>
+
+          {activeFiltersList.length > 0 && (
+            <div className="active-filters-bar" aria-label="Active filters">
+              <span className="active-filters-label">Active filters:</span>
+              {activeFiltersList.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  className="active-filter-chip"
+                  onClick={chip.onClear}
+                  aria-label={`Remove ${chip.label}`}
+                >
+                  <span>{chip.label}</span>
+                  <X size={12} />
+                </button>
+              ))}
+              <button
+                type="button"
+                className="active-filters-clear-link"
+                onClick={handleClearFilters}
+              >
+                Clear all
+              </button>
+            </div>
+          )}
+
+          {loading ? (
+            <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--muted)' }}>
+              <RefreshCw size={24} className="spin-icon" style={{ marginBottom: '10px' }} />
+              <p>Loading available opportunities...</p>
+            </div>
+          ) : filteredJobs.length === 0 ? (
+            <div className="student-empty">
+              <span>
+                <Search size={22} />
+              </span>
+              <h3>
+                {activeFiltersList.length > 0
+                  ? 'No roles match your filters'
+                  : filterTab === 'applied'
+                  ? 'You have not applied to any roles yet'
+                  : filterTab === 'saved'
+                  ? 'No saved jobs yet'
+                  : 'New opportunities are on their way'}
+              </h3>
+              <p>
+                {activeFiltersList.length > 0
+                  ? 'Try adjusting your search, work type, location, or minimum pay.'
+                  : filterTab === 'applied'
+                  ? 'Browse live jobs and click "Apply now" on a job page to start sending applications.'
+                  : filterTab === 'saved'
+                  ? 'Click "Save" on any job to keep track of roles you like.'
+                  : 'Check back soon — recruiters can publish jobs here anytime.'}
+              </p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className="filters-empty-reset-btn"
+                  onClick={handleClearFilters}
+                >
+                  <RotateCcw size={14} /> Clear filters
+                </button>
+              )}
+            </div>
+          ) : (
+            <div id="studentJobsList" className="student-jobs-grid">
+              {filteredJobs.map((job) => {
+                const app = studentApplications.find((a) => Number(a.job_id) === Number(job.id));
+                return (
+                  <JobCardStudent
+                    key={job.id}
+                    job={job}
+                    application={app}
+                    isApplied={appliedJobIds.includes(job.id)}
+                    isSaved={savedJobIds.includes(job.id)}
+                    onToggleApply={handleToggleApply}
+                    onToggleSave={handleToggleSave}
+                  />
+                );
+              })}
+            </div>
+          )}
         </section>
 
         {/* Steps / Guidance */}
