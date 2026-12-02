@@ -1,39 +1,59 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Navbar from '../components/Navbar';
 import RecruiterSidebar from '../components/RecruiterSidebar';
 import JobCardRecruiter from '../components/JobCardRecruiter';
+import RecruitedWorkersSection from '../components/RecruitedWorkersSection';
+import AboutUsSection from '../components/AboutUsSection';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import { isValidEmailAddress, sendAcceptanceEmail, sendRejectionEmail } from '../services/emailService';
 import { useNotifications } from '../context/NotificationContext';
-import { PlusCircle, Filter, ArrowRight, RefreshCw, Users, CheckCircle2, XCircle } from 'lucide-react';
+import { AlertTriangle, PlusCircle, Filter, ArrowRight, RefreshCw, Users, CheckCircle2, XCircle } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { changeJobStatus, createJob, deleteJob, loadRecruiterJobs } from '../store/jobsSlice';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 
 export default function RecruiterDashboard() {
-  const { user } = useAuth();
+  const { user, login } = useAuth();
   const dispatch = useDispatch();
   const { addNotification } = useNotifications();
   const routeLocation = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const jobs = useSelector((state) => state.jobs.recruiter);
   const [applications, setApplications] = useState([]);
+  const [aboutUs, setAboutUs] = useState(null);
   const [activeOnly, setActiveOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [postingLoading, setPostingLoading] = useState(false);
+  const [pendingDecision, setPendingDecision] = useState(null); // { type: 'accept' | 'reject', applicant }
+  const [processingDecision, setProcessingDecision] = useState(false);
+  const [processingInfo, setProcessingInfo] = useState({ id: null, type: null });
+  const decisionInFlightRef = useRef(new Set());
   const [jobMessage, setJobMessage] = useState('');
   const [isJobError, setIsJobError] = useState(false);
-  const initialTab = searchParams.get('tab') || searchParams.get('page') || routeLocation.state?.activePage || 'listings';
+  const aboutSubmitted = aboutUs ? Boolean(aboutUs.submitted) : user?.aboutSubmitted !== false;
+  const initialTab = user?.aboutSubmitted === false
+    ? 'about'
+    : (searchParams.get('tab') || searchParams.get('page') || routeLocation.state?.activePage || 'listings');
   const [activePage, setActivePage] = useState(initialTab);
 
   useEffect(() => {
+    if (aboutUs && !aboutUs.submitted) {
+      if (activePage !== 'about') setActivePage('about');
+      return;
+    }
     const pageFromUrl = searchParams.get('tab') || searchParams.get('page') || routeLocation.state?.activePage;
     if (pageFromUrl && pageFromUrl !== activePage) {
       setActivePage(pageFromUrl);
     }
-  }, [searchParams, routeLocation.state]);
+  }, [searchParams, routeLocation.state, aboutUs]);
 
   const handlePageChange = (page) => {
+    if (!aboutSubmitted && page !== 'about') {
+      setActivePage('about');
+      setSearchParams({ tab: 'about' });
+      return;
+    }
     setActivePage(page);
     setSearchParams(page === 'listings' ? {} : { tab: page });
   };
@@ -51,11 +71,17 @@ export default function RecruiterDashboard() {
     if (!user?.id) return;
     setLoading(true);
     try {
-      const [, appsRes] = await Promise.all([
+      const [, appsRes, aboutRes] = await Promise.all([
         dispatch(loadRecruiterJobs(user.id)).unwrap(),
         api.getRecruiterApplications(user.id),
+        api.getRecruiterAboutUs(user.id),
       ]);
       setApplications(Array.isArray(appsRes) ? appsRes : []);
+      setAboutUs(aboutRes || null);
+      if (aboutRes && !aboutRes.submitted) {
+        setActivePage('about');
+        setSearchParams({ tab: 'about' });
+      }
     } catch (err) {
       console.error('Error loading recruiter jobs:', err);
     } finally {
@@ -76,76 +102,205 @@ export default function RecruiterDashboard() {
     };
   }, [user?.id]);
 
-  const handleAcceptApplicant = async (applicationId) => {
+  useEffect(() => {
+    if (!pendingDecision) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !processingDecision) {
+        setPendingDecision(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [pendingDecision, processingDecision]);
+
+  const requestDecision = (type, applicationId) => {
+    if (user?.role !== 'Recruiter' || !user?.id) {
+      addNotification({
+        title: 'Unauthorized action',
+        body: `Only authorized recruiters can ${type} applications.`,
+        type: 'error',
+      });
+      return;
+    }
+
+    if (processingDecision || decisionInFlightRef.current.has(applicationId)) {
+      return;
+    }
+
+    const applicant = applications.find((item) => Number(item.application_id) === Number(applicationId));
+    if (!applicant) {
+      addNotification({
+        title: 'Application not found',
+        body: 'Could not find this student application record.',
+        type: 'error',
+      });
+      return;
+    }
+
+    if (applicant.status === 'Accepted' || applicant.status === 'Rejected') {
+      addNotification({
+        title: 'Decision already finalized',
+        body: `This application has already been ${applicant.status.toLowerCase()}.`,
+        type: 'error',
+      });
+      return;
+    }
+
+    if (type === 'accept') {
+      const targetJob = jobs.find((j) => Number(j.id) === Number(applicant.job_id));
+      if (targetJob && Number(targetJob.vacancies) <= 0) {
+        addNotification({
+          title: 'All vacancies filled',
+          body: `No open vacancies remain for "${applicant.job_title || 'this role'}".`,
+          type: 'error',
+        });
+        return;
+      }
+    }
+
+    setPendingDecision({ type, applicant });
+  };
+
+  const handleAcceptApplicant = (applicationId) => requestDecision('accept', applicationId);
+  const handleRejectApplicant = (applicationId) => requestDecision('reject', applicationId);
+
+  const confirmDecision = async () => {
+    if (!pendingDecision || processingDecision) return;
+    if (user?.role !== 'Recruiter' || !user?.id) return;
+
+    const { type, applicant } = pendingDecision;
+    const applicationId = applicant.application_id;
+    const nextStatus = type === 'accept' ? 'Accepted' : 'Rejected';
+    if (decisionInFlightRef.current.has(applicationId)) return;
+
+    decisionInFlightRef.current.add(applicationId);
+    setProcessingDecision(true);
+    setProcessingInfo({ id: applicationId, type });
+
     try {
-      const res = await api.updateApplicationStatus(applicationId, user.id, 'Accepted');
+      const res = await api.updateApplicationStatus(applicationId, user.id, nextStatus);
+
       setApplications((prev) =>
         prev.map((a) => {
-          if (a.application_id === applicationId) {
-            return { ...a, status: 'Accepted' };
+          if (Number(a.application_id) === Number(applicationId)) {
+            return { ...a, status: nextStatus };
           }
-          if (res?.autoPaused && res?.autoRejectedApplicants?.some((rej) => rej.application_id === a.application_id)) {
+          if (
+            nextStatus === 'Accepted' &&
+            res?.autoPaused &&
+            res?.autoRejectedApplicants?.some((rej) => rej.application_id === a.application_id)
+          ) {
             return { ...a, status: 'Rejected' };
           }
           return a;
         })
       );
-      if (user?.id) {
+
+      if (nextStatus === 'Accepted' && user?.id) {
         await dispatch(loadRecruiterJobs(user.id)).unwrap();
       }
-      const applicant = applications.find((item) => item.application_id === applicationId);
+
+      const studentName = res?.student?.name || applicant.student_name || 'Applicant';
+      const studentEmail = res?.student?.email || '';
+      const studentId = res?.student?.id || applicant.student_id;
+      const jobTitle = res?.jobTitle || applicant.job_title || 'the role';
+      const companyName = res?.companyName || applicant.company_name || '';
+      const replyTo = res?.replyTo || '';
+
       addNotification({
-        title: 'Application accepted',
-        body: `Your application for ${applicant?.job_title || 'the role'} was accepted.`,
+        title: nextStatus === 'Accepted' ? 'Application accepted' : 'Application update',
+        body:
+          nextStatus === 'Accepted'
+            ? (companyName
+                ? `Your application for ${jobTitle} at ${companyName} was accepted.`
+                : `Your application for ${jobTitle} was accepted.`)
+            : (companyName
+                ? `Your application for ${jobTitle} at ${companyName} was not accepted.`
+                : `Your application for ${jobTitle} was not accepted.`),
         type: 'application',
-        recipient: { role: 'Student', id: applicant?.student_id }
+        recipient: { role: 'Student', id: studentId },
       });
-      if (res?.autoPaused) {
+
+      if (nextStatus === 'Accepted' && res?.autoPaused) {
         addNotification({
           title: 'All Vacancies Filled',
-          body: `All positions filled for "${applicant?.job_title || 'Job Listing'}". The listing was paused and ${res.autoRejectedApplicants?.length || 0} remaining application(s) were automatically rejected.`,
-          type: 'application'
+          body: `All positions filled for "${jobTitle}". The listing was paused and ${res.autoRejectedApplicants?.length || 0} remaining application(s) were automatically rejected.`,
+          type: 'application',
         });
         if (res.autoRejectedApplicants?.length) {
           res.autoRejectedApplicants.forEach((rej) => {
             addNotification({
               title: 'Application update',
-              body: `All vacancies for "${applicant?.job_title || 'the role'}" have been filled. Your application has been closed.`,
+              body: `All vacancies for "${jobTitle}" have been filled. Your application has been closed.`,
               type: 'application',
-              recipient: { role: 'Student', id: rej.student_id }
+              recipient: { role: 'Student', id: rej.student_id },
             });
           });
         }
       }
+
+      if (!isValidEmailAddress(studentEmail)) {
+        addNotification({
+          title: `${nextStatus} (email not sent)`,
+          body: `${studentName}'s application was marked ${nextStatus}, but no email was sent because their email address is missing or invalid.`,
+          type: 'error',
+        });
+      } else {
+        try {
+          const emailSender = nextStatus === 'Accepted' ? sendAcceptanceEmail : sendRejectionEmail;
+          await emailSender({
+            applicationId,
+            name: studentName,
+            studentEmail,
+            companyName,
+            replyTo,
+          });
+          addNotification({
+            title: nextStatus === 'Accepted' ? 'Acceptance email sent' : 'Rejection email sent',
+            body: `Application ${nextStatus.toLowerCase()} and email sent to ${studentEmail} as "${companyName} via Kairos".`,
+            type: 'portfolio',
+          });
+        } catch (emailErr) {
+          console.error(`Error sending ${nextStatus.toLowerCase()} email:`, emailErr);
+          addNotification({
+            title: `${nextStatus}, but email failed`,
+            body: emailErr.message || `Application marked ${nextStatus}, but sending email to ${studentEmail} failed.`,
+            type: 'error',
+          });
+        }
+      }
     } catch (err) {
-      console.error('Error accepting applicant:', err);
-      alert(err.message || 'Could not accept applicant.');
+      console.error(`Error updating application (${nextStatus}):`, err);
+      addNotification({
+        title: `Could not ${type} application`,
+        body: err.message || `Failed to ${type} application.`,
+        type: 'error',
+      });
       loadData();
+    } finally {
+      decisionInFlightRef.current.delete(applicationId);
+      setProcessingDecision(false);
+      setProcessingInfo({ id: null, type: null });
+      setPendingDecision(null);
     }
   };
 
-  const handleRejectApplicant = async (applicationId) => {
-    try {
-      await api.updateApplicationStatus(applicationId, user.id, 'Rejected');
-      setApplications((prev) =>
-        prev.map((a) => (a.application_id === applicationId ? { ...a, status: 'Rejected' } : a))
-      );
-      const applicant = applications.find((item) => item.application_id === applicationId);
-      addNotification({
-        title: 'Application rejected',
-        body: `Application for ${applicant?.student_name || 'applicant'} (${applicant?.job_title || 'the role'}) was rejected.`,
-        type: 'application'
-      });
-      addNotification({
-        title: 'Application update',
-        body: `Your application for ${applicant?.job_title || 'the role'} was not accepted.`,
-        type: 'application',
-        recipient: { role: 'Student', id: applicant?.student_id }
-      });
-    } catch (err) {
-      console.error('Error rejecting applicant:', err);
-      loadData();
-    }
+  const handleSaveAboutUs = async (payload) => {
+    const wasSubmitted = Boolean(aboutUs?.submitted);
+    const res = await api.saveRecruiterAboutUs(user.id, payload);
+    setAboutUs(res.aboutUs);
+    login({
+      ...user,
+      company: res.companyName || user.company,
+      aboutSubmitted: true,
+    });
+    addNotification({
+      title: wasSubmitted ? 'About Us updated' : 'Company profile completed',
+      body: wasSubmitted
+        ? 'Manager names and official email IDs have been saved.'
+        : 'Your company details are submitted and your recruiter workspace is unlocked.',
+      type: 'system',
+    });
   };
 
   const handlePostJob = async (e) => {
@@ -222,7 +377,14 @@ export default function RecruiterDashboard() {
   }, [jobs, activeOnly]);
 
   const activeCount = useMemo(() => jobs.filter((job) => job.status === 'Active').length, [jobs]);
-  const pendingApplicants = useMemo(() => applications.filter((a) => a.status !== 'Accepted' && a.status !== 'Rejected').length, [applications]);
+  const pendingApplicants = useMemo(
+    () => applications.filter((a) => a.status !== 'Accepted' && a.status !== 'Rejected').length,
+    [applications]
+  );
+  const recruitedWorkers = useMemo(
+    () => applications.filter((a) => a.status === 'Accepted'),
+    [applications]
+  );
 
   // ---------- Page Views ----------
 
@@ -391,6 +553,8 @@ export default function RecruiterDashboard() {
                   onDeleteJob={handleDeleteJob}
                   onAcceptApplicant={handleAcceptApplicant}
                   onRejectApplicant={handleRejectApplicant}
+                  acceptingId={processingInfo.type === 'accept' ? processingInfo.id : null}
+                  rejectingId={processingInfo.type === 'reject' ? processingInfo.id : null}
                 />
               ))}
             </div>
@@ -448,16 +612,18 @@ export default function RecruiterDashboard() {
                       {(() => {
                         const targetJob = jobs.find((j) => Number(j.id) === Number(app.job_id));
                         const isNoVacancies = targetJob && Number(targetJob.vacancies) <= 0;
+                        const isAccepting = processingInfo.type === 'accept' && processingInfo.id === app.application_id;
+                        const isRejecting = processingInfo.type === 'reject' && processingInfo.id === app.application_id;
                         return (
                           <button
                             type="button"
                             className="recruiter-accept-btn"
                             onClick={() => handleAcceptApplicant(app.application_id)}
-                            disabled={isNoVacancies}
-                            style={isNoVacancies ? { opacity: 0.5, cursor: 'not-allowed' } : {}}
+                            disabled={isNoVacancies || isAccepting || isRejecting}
+                            style={isNoVacancies || isAccepting ? { opacity: 0.5, cursor: 'not-allowed' } : {}}
                             title={isNoVacancies ? 'All vacancies filled' : 'Accept applicant'}
                           >
-                            <CheckCircle2 size={13} /> Accept
+                            <CheckCircle2 size={13} /> {isAccepting ? 'Accepting...' : 'Accept'}
                           </button>
                         );
                       })()}
@@ -465,9 +631,11 @@ export default function RecruiterDashboard() {
                         type="button"
                         className="recruiter-reject-btn"
                         onClick={() => handleRejectApplicant(app.application_id)}
+                        disabled={processingInfo.id === app.application_id}
+                        style={processingInfo.id === app.application_id ? { opacity: 0.6, cursor: 'not-allowed' } : undefined}
                         title="Reject applicant"
                       >
-                        <XCircle size={13} /> Reject
+                        <XCircle size={13} /> {processingInfo.type === 'reject' && processingInfo.id === app.application_id ? 'Rejecting...' : 'Reject'}
                       </button>
                     </>
                   )}
@@ -480,11 +648,28 @@ export default function RecruiterDashboard() {
     </main>
   );
 
+  const aboutView = (
+    <AboutUsSection
+      aboutUs={aboutUs}
+      loading={loading}
+      onSaveAboutUs={handleSaveAboutUs}
+      onGoToListings={() => handlePageChange('listings')}
+    />
+  );
+
   const pageMap = {
-    listings: ListingsAndPostView,
-    'post-job': ListingsAndPostView,
-    jobs: ListingsAndPostView,
-    applicants: ApplicantsView,
+    listings: aboutSubmitted ? ListingsAndPostView : aboutView,
+    'post-job': aboutSubmitted ? ListingsAndPostView : aboutView,
+    jobs: aboutSubmitted ? ListingsAndPostView : aboutView,
+    applicants: aboutSubmitted ? ApplicantsView : aboutView,
+    workers: aboutSubmitted ? (
+      <RecruitedWorkersSection
+        workers={recruitedWorkers}
+        jobs={jobs}
+        loading={loading}
+      />
+    ) : aboutView,
+    about: aboutView,
   };
 
   return (
@@ -492,9 +677,90 @@ export default function RecruiterDashboard() {
       <Navbar workspaceLabel="Recruiter workspace" />
 
       <div className="recruiter-workspace-layout">
-        <RecruiterSidebar activePage={activePage} onChange={handlePageChange} pendingCount={pendingApplicants} />
-        {pageMap[activePage] || ListingsAndPostView}
+        <RecruiterSidebar
+          activePage={activePage}
+          onChange={handlePageChange}
+          pendingCount={pendingApplicants}
+          workersCount={recruitedWorkers.length}
+          aboutSubmitted={aboutSubmitted}
+        />
+        {pageMap[activePage] || (aboutSubmitted ? ListingsAndPostView : aboutView)}
       </div>
+
+      {pendingDecision && (
+        <div
+          className="recruiter-reject-modal-backdrop"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !processingDecision) {
+              setPendingDecision(null);
+            }
+          }}
+        >
+          <section
+            className="recruiter-reject-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="decisionApplicantTitle"
+          >
+            <div
+              className={`recruiter-reject-modal-icon${pendingDecision.type === 'accept' ? ' accept' : ''}`}
+              aria-hidden="true"
+            >
+              {pendingDecision.type === 'accept' ? <CheckCircle2 size={20} /> : <AlertTriangle size={20} />}
+            </div>
+            <h2 id="decisionApplicantTitle">
+              {pendingDecision.type === 'accept' ? 'Accept' : 'Reject'}{' '}
+              {pendingDecision.applicant.student_name || 'this applicant'}?
+            </h2>
+            <p>
+              Are you sure you want to {pendingDecision.type} this application for{' '}
+              <strong>{pendingDecision.applicant.job_title}</strong>
+              {pendingDecision.applicant.company_name ? (
+                <>
+                  {' '}at <strong>{pendingDecision.applicant.company_name}</strong>
+                </>
+              ) : null}
+              ?
+              {isValidEmailAddress(pendingDecision.applicant.student_email)
+                ? ` An automated ${pendingDecision.type === 'accept' ? 'acceptance' : 'rejection'} email will be sent to their registered email address.`
+                : ' Warning: This student has no valid email address on record, so no email will be sent.'}
+            </p>
+            <div className="recruiter-reject-modal-meta">
+              <strong>{pendingDecision.applicant.student_name || 'Applicant'}</strong>
+              <small>
+                {isValidEmailAddress(pendingDecision.applicant.student_email)
+                  ? `Recipient: ${pendingDecision.applicant.student_email}`
+                  : 'Recipient email missing or invalid'}
+              </small>
+            </div>
+            <div className="recruiter-reject-modal-actions">
+              <button
+                type="button"
+                className="recruiter-reject-modal-cancel"
+                autoFocus
+                onClick={() => setPendingDecision(null)}
+                disabled={processingDecision}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={`recruiter-reject-modal-confirm${pendingDecision.type === 'accept' ? ' accept' : ''}`}
+                onClick={confirmDecision}
+                disabled={processingDecision}
+              >
+                {pendingDecision.type === 'accept' ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
+                {processingDecision
+                  ? `${pendingDecision.type === 'accept' ? 'Accepting' : 'Rejecting'} & sending email...`
+                  : pendingDecision.type === 'accept'
+                    ? 'Confirm & Accept'
+                    : 'Confirm & Reject'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

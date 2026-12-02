@@ -9,6 +9,8 @@ export default function JobCardRecruiter({
   onDeleteJob,
   onAcceptApplicant,
   onRejectApplicant,
+  acceptingId = null,
+  rejectingId = null,
 }) {
   const jobApps = applications.filter((app) => app.job_id === job.id);
   const vacanciesCount = job.vacancies !== undefined ? Number(job.vacancies) : 1;
@@ -29,8 +31,8 @@ export default function JobCardRecruiter({
               job.status === 'Paused' && vacanciesCount === 0
                 ? 'All vacancies filled (Auto-paused)'
                 : job.status === 'Active'
-                ? 'Pause listing'
-                : 'Activate listing'
+                  ? 'Pause listing'
+                  : 'Activate listing'
             }
             style={job.status === 'Paused' && vacanciesCount === 0 ? { opacity: 0.5, cursor: 'not-allowed' } : {}}
           >
@@ -109,22 +111,24 @@ export default function JobCardRecruiter({
                           type="button"
                           className="accept-applicant-btn"
                           onClick={() => onAcceptApplicant && onAcceptApplicant(app.application_id)}
-                          disabled={vacanciesCount === 0}
-                          style={vacanciesCount === 0 ? { opacity: 0.5, cursor: 'not-allowed' } : {}}
+                          disabled={vacanciesCount === 0 || acceptingId === app.application_id || rejectingId === app.application_id}
+                          style={vacanciesCount === 0 || acceptingId === app.application_id ? { opacity: 0.5, cursor: 'not-allowed' } : {}}
                           title={vacanciesCount === 0 ? 'No vacancies remaining' : "Accept this student's application"}
                         >
                           <Check size={13} style={{ marginRight: '4px' }} />
-                          Accept Application
+                          {acceptingId === app.application_id ? 'Accepting...' : 'Accept Application'}
                         </button>
 
                         <button
                           type="button"
                           className="reject-applicant-btn"
                           onClick={() => onRejectApplicant && onRejectApplicant(app.application_id)}
+                          disabled={rejectingId === app.application_id || acceptingId === app.application_id}
+                          style={rejectingId === app.application_id ? { opacity: 0.6, cursor: 'not-allowed' } : {}}
                           title="Reject this student's application"
                         >
                           <X size={13} style={{ marginRight: '4px' }} />
-                          Reject Application
+                          {rejectingId === app.application_id ? 'Rejecting...' : 'Reject Application'}
                         </button>
                       </>
                     )}

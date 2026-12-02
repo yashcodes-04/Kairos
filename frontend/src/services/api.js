@@ -9,11 +9,29 @@ const INITIAL_STUDENTS = [
 ];
 
 const INITIAL_RECRUITERS = [
-  { recruiter_id: 1, full_name: 'Gurpreet Singh', email: 'gurpreet@tech.example', password: 'password123', company_name: 'Spy Tech', job_title: 'Manager', industry: 'Tech' },
+  {
+    recruiter_id: 1,
+    full_name: 'Gurpreet Singh',
+    email: 'gurpreet@tech.example',
+    password: 'password123',
+    company_name: 'Spy Tech',
+    job_title: 'Manager',
+    industry: 'Tech',
+    aboutUs: {
+      companyName: 'Spy Tech',
+      managers: [{ name: 'Gurpreet Singh', email: 'gurpreet@tech.example' }],
+      companyAddress: 'SCO 42, Sector 17, Chandigarh, 160017',
+      instagramHandle: '@spytech.official',
+      companyEmail: 'careers@spytech.example',
+      about: 'Spy Tech builds modern web and database products with student developers through flexible hybrid internships and part-time roles.',
+      submitted: true,
+      submittedAt: new Date(Date.now() - 10 * 86400000).toISOString(),
+    },
+  },
 ];
 
 const INITIAL_JOBS = [
-  { id: 1, recruiter_id: 1, title: 'Frontend Developer', work_type: 'Hybrid', location: 'Village Jansla, near Chitkara University', hours: '15-20 hours', pay: '250', vacancies: 2, description: 'Helps to develop Frontend Using AI tools, must have good Design knowledge.', status: 'Active', created_at: new Date(Date.now() - 6 * 86400000).toISOString() },
+  { id: 1, recruiter_id: 1, title: 'Frontend Developer', work_type: 'Hybrid', location: 'Village Jansla, near Chitkara University', hours: '15-20 hours', pay: '250', vacancies: 1, description: 'Helps to develop Frontend Using AI tools, must have good Design knowledge.', status: 'Active', created_at: new Date(Date.now() - 6 * 86400000).toISOString() },
   { id: 2, recruiter_id: 1, title: 'Database Manager', work_type: 'Hybrid', location: 'Village Jansla, near Chitkara University', hours: '6-10 hours', pay: '220', vacancies: 1, description: 'Helps in database bugs finding and must know about database queries and optimisations.', status: 'Active', created_at: new Date(Date.now() - 2 * 86400000).toISOString() },
 ];
 
@@ -34,6 +52,7 @@ const normalizeSessionFee = (fee) => {
 
 const INITIAL_APPLICATIONS = [
   { id: 401, job_id: 1, student_id: 1, status: 'Applied', created_at: new Date(Date.now() - 86400000).toISOString() },
+  { id: 402, job_id: 1, student_id: 22, status: 'Accepted', created_at: new Date(Date.now() - 2 * 86400000).toISOString() },
 ];
 
 const INITIAL_SESSION_BOOKINGS = [
@@ -63,7 +82,7 @@ const loadStoredApplications = () => {
       localStorage.setItem('kairos_applications', JSON.stringify(apps));
     }
     return apps;
-  } catch {}
+  } catch { }
   return [...INITIAL_APPLICATIONS];
 };
 
@@ -71,7 +90,7 @@ const saveStoredApplications = (apps) => {
   try {
     localStorage.setItem('kairos_applications', JSON.stringify(apps));
     window.dispatchEvent(new Event('kairos_application_updated'));
-  } catch {}
+  } catch { }
 };
 
 const loadStoredJobs = () => {
@@ -91,7 +110,7 @@ const loadStoredJobs = () => {
       localStorage.setItem('kairos_jobs', JSON.stringify(items));
     }
     return items;
-  } catch {}
+  } catch { }
   return [...INITIAL_JOBS];
 };
 
@@ -100,7 +119,7 @@ const saveStoredJobs = (items) => {
     localStorage.setItem('kairos_jobs', JSON.stringify(items));
     window.dispatchEvent(new Event('kairos_jobs_updated'));
     window.dispatchEvent(new Event('kairos_application_updated'));
-  } catch {}
+  } catch { }
 };
 
 const loadStoredSessions = () => {
@@ -117,7 +136,7 @@ const loadStoredSessions = () => {
       }
       return sessionsWithFees;
     }
-  } catch {}
+  } catch { }
   return [...INITIAL_SKILL_SESSIONS];
 };
 
@@ -125,14 +144,14 @@ const saveStoredSessions = (items) => {
   try {
     localStorage.setItem('kairos_skill_sessions', JSON.stringify(items));
     window.dispatchEvent(new Event('kairos_sessions_updated'));
-  } catch {}
+  } catch { }
 };
 
 const loadStoredBookings = () => {
   try {
     const raw = localStorage.getItem('kairos_session_bookings');
     if (raw) return JSON.parse(raw);
-  } catch {}
+  } catch { }
   return [...INITIAL_SESSION_BOOKINGS];
 };
 
@@ -140,7 +159,7 @@ const saveStoredBookings = (bookings) => {
   try {
     localStorage.setItem('kairos_session_bookings', JSON.stringify(bookings));
     window.dispatchEvent(new Event('kairos_sessions_updated'));
-  } catch {}
+  } catch { }
 };
 
 const createMockRefundId = () => {
@@ -154,28 +173,28 @@ const loadStoredStudents = () => {
   try {
     const raw = localStorage.getItem('kairos_students');
     if (raw) return JSON.parse(raw);
-  } catch {}
+  } catch { }
   return [...INITIAL_STUDENTS];
 };
 
 const saveStoredStudents = (items) => {
   try {
     localStorage.setItem('kairos_students', JSON.stringify(items));
-  } catch {}
+  } catch { }
 };
 
 const loadStoredRecruiters = () => {
   try {
     const raw = localStorage.getItem('kairos_recruiters');
     if (raw) return JSON.parse(raw);
-  } catch {}
+  } catch { }
   return [...INITIAL_RECRUITERS];
 };
 
 const saveStoredRecruiters = (items) => {
   try {
     localStorage.setItem('kairos_recruiters', JSON.stringify(items));
-  } catch {}
+  } catch { }
 };
 
 // In-Memory Store
@@ -216,7 +235,15 @@ const mockApi = {
         if (!recruiter || recruiter.password !== password || recruiter.company_name.trim().toLowerCase() !== company.trim().toLowerCase()) {
           throw new Error('Invalid email, password, or company name.');
         }
-        return { id: recruiter.recruiter_id, name: recruiter.full_name, email: recruiter.email, role: 'Recruiter', company: recruiter.company_name };
+        const aboutSubmitted = recruiter.aboutUs ? Boolean(recruiter.aboutUs.submitted) : Number(recruiter.recruiter_id) === 1;
+        return {
+          id: recruiter.recruiter_id,
+          name: recruiter.full_name,
+          email: recruiter.email,
+          role: 'Recruiter',
+          company: recruiter.company_name,
+          aboutSubmitted,
+        };
       }
     }),
 
@@ -235,10 +262,34 @@ const mockApi = {
       } else {
         recruiters = loadStoredRecruiters();
         if (recruiters.some((r) => r.email.toLowerCase() === normalizedEmail)) throw new Error('Email already registered.');
-        const newRecruiter = { recruiter_id: Date.now(), full_name: name.trim(), email: normalizedEmail, password, company_name: company?.trim() || '', job_title: jobTitle?.trim() || '', industry: industry || '' };
+        const newRecruiter = {
+          recruiter_id: Date.now(),
+          full_name: name.trim(),
+          email: normalizedEmail,
+          password,
+          company_name: company?.trim() || '',
+          job_title: jobTitle?.trim() || '',
+          industry: industry || '',
+          aboutUs: {
+            companyName: company?.trim() || '',
+            managers: [{ name: '', email: '' }],
+            companyAddress: '',
+            instagramHandle: '',
+            companyEmail: '',
+            about: '',
+            submitted: false,
+          },
+        };
         recruiters.push(newRecruiter);
         saveStoredRecruiters(recruiters);
-        return { id: newRecruiter.recruiter_id, name: newRecruiter.full_name, email: newRecruiter.email, role: 'Recruiter', company: newRecruiter.company_name };
+        return {
+          id: newRecruiter.recruiter_id,
+          name: newRecruiter.full_name,
+          email: newRecruiter.email,
+          role: 'Recruiter',
+          company: newRecruiter.company_name,
+          aboutSubmitted: false,
+        };
       }
     }),
 
@@ -274,8 +325,124 @@ const mockApi = {
         recruiters = loadStoredRecruiters();
         const r = recruiters.find((item) => Number(item.recruiter_id) === Number(userId));
         if (!r) throw new Error('Recruiter not found.');
-        return { name: r.full_name, email: r.email, company: r.company_name, jobTitle: r.job_title, industry: r.industry };
+        return {
+          name: r.full_name,
+          email: r.email,
+          company: r.company_name,
+          jobTitle: r.job_title,
+          industry: r.industry,
+          aboutSubmitted: Boolean(r.aboutUs?.submitted),
+        };
       }
+    }),
+
+  getRecruiterAboutUs: async (recruiterId) =>
+    asyncWrap(() => {
+      recruiters = loadStoredRecruiters();
+      const r = recruiters.find((item) => Number(item.recruiter_id) === Number(recruiterId));
+      if (!r) throw new Error('Recruiter not found.');
+      if (!r.aboutUs && Number(r.recruiter_id) === 1) {
+        r.aboutUs = { ...INITIAL_RECRUITERS[0].aboutUs, managers: INITIAL_RECRUITERS[0].aboutUs.managers.map((m) => ({ ...m })) };
+        saveStoredRecruiters(recruiters);
+      }
+      const aboutUs = r.aboutUs || {
+        companyName: r.company_name || '',
+        managers: [{ name: '', email: '' }],
+        companyAddress: '',
+        instagramHandle: '',
+        companyEmail: '',
+        about: '',
+        submitted: false,
+      };
+      return {
+        companyName: aboutUs.companyName || r.company_name || '',
+        managers: Array.isArray(aboutUs.managers) && aboutUs.managers.length
+          ? aboutUs.managers.map((m) => ({ name: m?.name || '', email: m?.email || '' }))
+          : [{ name: '', email: '' }],
+        companyAddress: aboutUs.companyAddress || '',
+        instagramHandle: aboutUs.instagramHandle || '',
+        companyEmail: aboutUs.companyEmail || '',
+        about: aboutUs.about || '',
+        submitted: Boolean(aboutUs.submitted),
+        submittedAt: aboutUs.submittedAt || null,
+        updatedAt: aboutUs.updatedAt || null,
+      };
+    }),
+
+  saveRecruiterAboutUs: async (recruiterId, payload) =>
+    asyncWrap(() => {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      recruiters = loadStoredRecruiters();
+      const r = recruiters.find((item) => Number(item.recruiter_id) === Number(recruiterId));
+      if (!r) throw new Error('Recruiter not found.');
+      if (!r.aboutUs && Number(r.recruiter_id) === 1) {
+        r.aboutUs = { ...INITIAL_RECRUITERS[0].aboutUs, managers: INITIAL_RECRUITERS[0].aboutUs.managers.map((m) => ({ ...m })) };
+      }
+
+      const alreadySubmitted = Boolean(r.aboutUs?.submitted);
+      const rawManagers = Array.isArray(payload?.managers) ? payload.managers : [];
+      const cleanedManagers = rawManagers.map((m) => ({
+        name: String(m?.name || '').trim(),
+        email: String(m?.email || '').trim().toLowerCase(),
+      }));
+
+      if (!cleanedManagers.length) {
+        throw new Error('Please add at least one manager.');
+      }
+      for (let i = 0; i < cleanedManagers.length; i += 1) {
+        if (!cleanedManagers[i].name) {
+          throw new Error(`Please enter a name for manager ${i + 1}.`);
+        }
+        if (!emailRegex.test(cleanedManagers[i].email)) {
+          throw new Error(`Please enter a valid email ID for manager ${i + 1}.`);
+        }
+      }
+
+      const companyEmail = String(payload?.companyEmail || '').trim().toLowerCase();
+      if (!emailRegex.test(companyEmail)) {
+        throw new Error('Please enter a valid official company email address.');
+      }
+
+      if (alreadySubmitted) {
+        // Only manager names, manager email IDs, and official company email can be edited once submitted.
+        r.aboutUs = {
+          ...r.aboutUs,
+          managers: cleanedManagers,
+          companyEmail,
+          submitted: true,
+          updatedAt: new Date().toISOString(),
+        };
+      } else {
+        const companyName = String(payload?.companyName || '').trim();
+        const companyAddress = String(payload?.companyAddress || '').trim();
+        const instagramHandle = String(payload?.instagramHandle || '').trim();
+        const about = String(payload?.about || '').trim();
+
+        if (!companyName || !companyAddress || !instagramHandle || !about) {
+          throw new Error('All company details are compulsory. Please fill every field.');
+        }
+
+        r.company_name = companyName;
+        r.aboutUs = {
+          companyName,
+          managers: cleanedManagers,
+          companyAddress,
+          instagramHandle,
+          companyEmail,
+          about,
+          submitted: true,
+          submittedAt: new Date().toISOString(),
+        };
+      }
+
+      saveStoredRecruiters(recruiters);
+      return {
+        aboutUs: {
+          ...r.aboutUs,
+          managers: r.aboutUs.managers.map((m) => ({ ...m })),
+        },
+        companyName: r.company_name,
+      };
     }),
 
   getStudentPortfolio: async (studentId) =>
@@ -382,9 +549,10 @@ const mockApi = {
         recruiters = loadStoredRecruiters();
         const r = recruiters.find((item) => Number(item.recruiter_id) === Number(userId));
         if (!r) throw new Error('Recruiter not found.');
-        Object.assign(r, { full_name: profile.name, email: profile.email, company_name: profile.company, job_title: profile.jobTitle, industry: profile.industry });
+        const lockedCompany = r.aboutUs?.submitted ? r.aboutUs.companyName : profile.company;
+        Object.assign(r, { full_name: profile.name, email: profile.email, company_name: lockedCompany, job_title: profile.jobTitle, industry: profile.industry });
         saveStoredRecruiters(recruiters);
-        return { id: r.recruiter_id, name: r.full_name, email: r.email, role: 'Recruiter', company: r.company_name };
+        return { id: r.recruiter_id, name: r.full_name, email: r.email, role: 'Recruiter', company: r.company_name, aboutSubmitted: Boolean(r.aboutUs?.submitted) };
       }
     }),
 
@@ -424,14 +592,14 @@ const mockApi = {
       recruiters = loadStoredRecruiters();
       const studentDecisionJobIds = studentId
         ? new Set(
-            applications
-              .filter(
-                (a) =>
-                  Number(a.student_id) === Number(studentId) &&
-                  (a.status === 'Accepted' || a.status === 'Rejected')
-              )
-              .map((a) => Number(a.job_id))
-          )
+          applications
+            .filter(
+              (a) =>
+                Number(a.student_id) === Number(studentId) &&
+                (a.status === 'Accepted' || a.status === 'Rejected')
+            )
+            .map((a) => Number(a.job_id))
+        )
         : new Set();
       return jobs
         .filter((j) => {
@@ -657,44 +825,89 @@ const mockApi = {
       applications = loadStoredApplications();
       jobs = loadStoredJobs();
       students = loadStoredStudents();
+      recruiters = loadStoredRecruiters();
       const recruiterJobIds = new Set(jobs.filter((j) => Number(j.recruiter_id) === Number(recruiterId)).map((j) => Number(j.id)));
       return applications
         .filter((a) => recruiterJobIds.has(Number(a.job_id)))
         .map((app) => {
           const student = students.find((s) => Number(s.id) === Number(app.student_id)) || {};
           const job = jobs.find((j) => Number(j.id) === Number(app.job_id)) || {};
+          const recruiter = recruiters.find((r) => Number(r.recruiter_id) === Number(job.recruiter_id)) || {};
+          const companyName = String(job.company || recruiter.aboutUs?.companyName || recruiter.company_name || '').trim();
           return {
             application_id: app.id,
             job_id: app.job_id,
             job_title: job.title || 'Job Listing',
+            company_name: companyName,
+            job_pay: job.pay || '',
+            job_hours: job.hours || '',
+            job_type: job.work_type || '',
+            job_location: job.location || '',
             status: app.status || 'Applied',
             applied_at: 'recently',
             student_id: student.id || app.student_id,
             student_name: student.full_name || app.student_name || 'Student Applicant',
             student_email: student.email || app.student_email || '',
             college: student.college || app.college || '',
+            student_college: student.college || app.college || '',
             course: student.course || app.course || '',
             availability: student.availability || 'Flexible',
           };
         });
     }),
 
-  updateApplicationStatus: async (applicationId, _recruiterId, newStatus) =>
+  updateApplicationStatus: async (applicationId, recruiterId, newStatus) =>
     asyncWrap(() => {
+      if (!recruiterId) {
+        throw new Error('Authorization required: only an authorized recruiter can update application status.');
+      }
+      if (newStatus !== 'Accepted' && newStatus !== 'Rejected') {
+        throw new Error('Invalid application status.');
+      }
+
       applications = loadStoredApplications();
       jobs = loadStoredJobs();
+      students = loadStoredStudents();
+      recruiters = loadStoredRecruiters();
+
+      const authorizedRecruiter = recruiters.find((r) => Number(r.recruiter_id) === Number(recruiterId));
+      if (!authorizedRecruiter) {
+        throw new Error('Unauthorized: recruiter account not found.');
+      }
+
       const app = applications.find((a) => Number(a.id) === Number(applicationId));
       if (!app) throw new Error('Application not found.');
+
+      const job = jobs.find((j) => Number(j.id) === Number(app.job_id));
+      if (!job) throw new Error('Job listing not found.');
+      if (Number(job.recruiter_id) !== Number(recruiterId)) {
+        throw new Error('Unauthorized: you do not own the job listing for this application.');
+      }
+
       if (app.status === 'Accepted' || app.status === 'Rejected') {
         throw new Error(`Application decision is final (${app.status}) and cannot be changed.`);
       }
+
+      const studentRecord = students.find((s) => Number(s.id) === Number(app.student_id)) || {};
+      const studentName = String(studentRecord.full_name || app.student_name || 'Applicant').trim();
+      const studentEmail = String(studentRecord.email || app.student_email || '').trim();
+      const companyName = String(
+        job.company || authorizedRecruiter.aboutUs?.companyName || authorizedRecruiter.company_name || ''
+      ).trim();
+      const hrEmail = String(authorizedRecruiter.aboutUs?.companyEmail || '').trim();
+      const hasVerifiedAuthorizedHrEmail = Boolean(
+        authorizedRecruiter.aboutUs?.submitted &&
+        authorizedRecruiter.aboutUs?.companyEmailVerified === true &&
+        authorizedRecruiter.aboutUs?.replyToAuthorized === true &&
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(hrEmail)
+      );
+      const replyTo = hasVerifiedAuthorizedHrEmail ? hrEmail : '';
+
       // When someone's job application is accepted: reduce open positions by 1 and auto-pause if no positions left
       let autoPaused = false;
       let remainingVacancies = 0;
       const autoRejectedApplicants = [];
       if (newStatus === 'Accepted') {
-        const job = jobs.find((j) => Number(j.id) === Number(app.job_id));
-        if (!job) throw new Error('Job listing not found.');
         const currentVacancies = job.vacancies !== undefined ? Number(job.vacancies) : 1;
         if (currentVacancies <= 0) {
           throw new Error('All vacancies for this role have already been filled.');
@@ -730,6 +943,7 @@ const mockApi = {
       }
 
       app.status = newStatus;
+      app.updated_at = new Date().toISOString();
       saveStoredApplications(applications);
 
       return {
@@ -737,17 +951,29 @@ const mockApi = {
         autoPaused,
         vacancies: remainingVacancies,
         autoRejectedApplicants,
+        jobTitle: job.title || 'Job Listing',
+        companyName,
+        replyTo,
+        student: {
+          id: studentRecord.id || app.student_id,
+          name: studentName,
+          email: studentEmail,
+        },
       };
     }),
 
   postJob: async (jobData) =>
     asyncWrap(() => {
       jobs = loadStoredJobs();
+      recruiters = loadStoredRecruiters();
       const { recruiterId, title, type, location, hours, pay, vacancies, description } = jobData;
+      const recruiter = recruiters.find((r) => Number(r.recruiter_id) === Number(recruiterId));
+      const companyName = String(recruiter?.aboutUs?.companyName || recruiter?.company_name || '').trim();
       const parsedVacancies = vacancies !== undefined ? Math.max(0, Number(vacancies)) : 1;
       const newJob = {
         id: Date.now(),
         recruiter_id: Number(recruiterId),
+        company: companyName,
         title: title.trim(),
         work_type: type,
         location: location.trim(),

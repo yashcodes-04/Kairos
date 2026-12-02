@@ -1,8 +1,8 @@
 import React from 'react';
-import { Bell, BriefcaseBusiness, CalendarCheck2, CheckCircle2, Video, X } from 'lucide-react';
+import { AlertCircle, Bell, BriefcaseBusiness, CheckCircle2, Video, X } from 'lucide-react';
 import { useNotifications } from '../context/NotificationContext';
 
-const icons = { application: BriefcaseBusiness, session: Video, meeting: Video, portfolio: CheckCircle2, system: Bell };
+const icons = { application: BriefcaseBusiness, session: Video, meeting: Video, portfolio: CheckCircle2, system: Bell, error: AlertCircle };
 
 export default function ToastRegion() {
   const { toast, dismissToast } = useNotifications();
@@ -13,7 +13,7 @@ export default function ToastRegion() {
     : null;
 
   return (
-    <div className="toast-region" role="status">
+    <div className={`toast-region${toast.type === 'error' ? ' toast-error' : ''}`} role="status">
       <Icon size={18} />
       <div>
         <strong>{toast.title}</strong>
