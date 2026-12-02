@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { COLLEGE_SUGGESTIONS, COURSE_SUGGESTIONS } from '../services/academicOptions';
 
-const emptyProfile = { name: '', email: '', college: '', course: '', availability: 'Weekdays', company: '', jobTitle: '', industry: '' };
+const emptyProfile = { name: '', email: '', college: '', course: '', availability: 'Weekdays', company: '', jobTitle: '', industry: '', aboutSubmitted: false };
 
 export default function SettingsPage() {
   const { user, login } = useAuth();
@@ -98,7 +98,7 @@ export default function SettingsPage() {
           </div>
           {isRecruiter ? <div className="settings-form-section"><h2>Company details</h2>
             <div className="settings-field-grid">
-              <label>Company name<input value={profile.company} onChange={(event) => updateField('company', event.target.value)} required /></label>
+              <label>Company name<input value={profile.company} onChange={(event) => updateField('company', event.target.value)} readOnly={profile.aboutSubmitted} disabled={profile.aboutSubmitted} title={profile.aboutSubmitted ? 'Company name is locked after About Us submission' : undefined} required /></label>
               <label>Your job title<input value={profile.jobTitle} onChange={(event) => updateField('jobTitle', event.target.value)} required /></label>
               <label>Industry<select value={profile.industry} onChange={(event) => updateField('industry', event.target.value)}><option>Technology</option><option>Retail</option><option>Food & hospitality</option><option>Education</option><option>Other</option></select></label>
             </div>

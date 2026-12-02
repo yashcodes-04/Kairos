@@ -96,7 +96,7 @@ export default function RegisterPage() {
       setMessage('Account created! Opening your workspace...');
 
       setTimeout(() => {
-        navigate(role === 'Recruiter' ? '/recruiter' : '/student');
+        navigate(role === 'Recruiter' ? '/recruiter?tab=about' : '/student');
       }, 700);
     } catch (err) {
       setIsError(true);

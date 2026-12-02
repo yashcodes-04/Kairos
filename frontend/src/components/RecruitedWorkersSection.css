@@ -1,0 +1,118 @@
+/* ============================================================
+   RECRUITED WORKERS SECTION
+   ============================================================ */
+
+.recruiter-workers-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.recruiter-worker-row {
+  padding: 16px 18px;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.recruiter-worker-row:hover {
+  border-color: #b7d8c8;
+  box-shadow: 0 6px 16px rgba(23, 107, 89, 0.06);
+}
+
+.recruiter-worker-avatar {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #176b59, #319075);
+  color: #fff;
+  font: 800 15px "DM Sans", sans-serif;
+  flex-shrink: 0;
+}
+
+.recruiter-worker-info {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.recruiter-worker-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.recruiter-worker-name-row strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.recruiter-worker-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--light-green);
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.recruiter-worker-role {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green);
+}
+
+.recruiter-worker-meta {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.recruiter-worker-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dark-theme .recruiter-worker-row {
+  background: #161b22;
+  border-color: #2d333b;
+}
+
+.dark-theme .recruiter-worker-row:hover {
+  border-color: #2b5c49;
+}
+
+.dark-theme .recruiter-worker-badge {
+  background: #1a382e;
+  color: #6dcdaa;
+}
+
+@media (max-width: 960px) {
+  .recruiter-worker-row {
+    grid-template-columns: 42px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .recruiter-worker-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .recruiter-worker-row {
+    padding: 14px;
+    gap: 12px;
+  }
+}
