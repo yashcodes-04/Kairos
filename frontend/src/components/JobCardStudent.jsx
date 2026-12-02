@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { BadgeCheck, MapPin, Clock, Star, Sparkles, XCircle, PauseCircle } from 'lucide-react';
+import { formatPostedDate } from '../utils/jobFilters';
 
 export default function JobCardStudent({
   job,
@@ -13,6 +14,7 @@ export default function JobCardStudent({
   const isAccepted = application?.status === 'Accepted';
   const isRejected = application?.status === 'Rejected';
   const isPaused = job.status === 'Paused' || vacanciesCount === 0;
+  const postedLabel = formatPostedDate(job.created_at);
 
   return (
     <article className={`student-job-card compact-job-card ${isAccepted ? 'card-accepted-glow' : ''} ${isRejected ? 'card-rejected-glow' : ''}`}>
@@ -65,7 +67,7 @@ export default function JobCardStudent({
           {job.pay?.startsWith('₹') || job.pay?.startsWith('Rs') ? job.pay : `₹${job.pay}`} / hour
         </span>
       </div>
-      <p className="compact-job-note">{job.type || 'On-site'} · Posted recently</p>
+      <p className="compact-job-note">{job.type || 'On-site'} · {postedLabel}</p>
 
       <div className="job-card-actions">
         <Link to={`/jobs/${job.id}`} className="job-details-link">View details <span>→</span></Link>
