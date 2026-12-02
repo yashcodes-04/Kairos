@@ -21,6 +21,7 @@ const JobDetailsPage = lazy(() => import('./pages/JobDetailsPage'));
 const StudentProfilePage = lazy(() => import('./pages/StudentProfilePage'));
 const EditPortfolioPage = lazy(() => import('./pages/EditPortfolioPage'));
 const CompanyProfilePage = lazy(() => import('./pages/CompanyProfilePage'));
+const RecentlyViewedJobsPage = lazy(() => import('./pages/RecentlyViewedJobsPage'));
 
 function PageLoader() {
   return <main className="app-page-loader" role="status" aria-live="polite">Loading Kairos…</main>;
@@ -47,6 +48,7 @@ export default function App() {
               }
             />
             <Route path="/jobs/:jobId" element={<ProtectedRoute allowedRole="Student"><JobDetailsPage /></ProtectedRoute>} />
+            <Route path="/recently-viewed" element={<ProtectedRoute allowedRole="Student"><RecentlyViewedJobsPage /></ProtectedRoute>} />
             <Route path="/companies/:recruiterId" element={<ProtectedRoute allowedRole="Student"><CompanyProfilePage /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute allowedRole="Student"><StudentProfilePage ownProfile /></ProtectedRoute>} />
             <Route path="/portfolio/edit" element={<ProtectedRoute allowedRole="Student"><EditPortfolioPage /></ProtectedRoute>} />

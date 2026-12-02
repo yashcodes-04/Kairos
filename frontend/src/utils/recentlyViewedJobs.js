@@ -40,6 +40,8 @@ export function recordRecentlyViewedJob(userId, job) {
     title: job.title || 'Job Opportunity',
     company: job.company || 'Kairos Employer',
     type: job.type || '',
+    location: job.location || '',
+    hours: job.hours || '',
     pay: job.pay || '',
     viewedAt: new Date().toISOString(),
   };

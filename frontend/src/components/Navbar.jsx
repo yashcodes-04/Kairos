@@ -9,6 +9,7 @@ import {
   CheckCheck,
   FilePenLine,
   FileText,
+  History,
   Info,
   LogOut,
   Menu,
@@ -43,13 +44,18 @@ export default function Navbar({ workspaceLabel, activePage, onNavChange }) {
 
   const pageLabels = {
     jobs: 'Job opportunities',
+    'recently-viewed': 'Recently viewed jobs',
     skills: 'Skill Exchange',
     applications: 'My applications',
     'booked-sessions': 'Booked sessions',
     'my-sessions': 'My sessions',
     earnings: 'Session earnings',
   };
-  const returnPath = activePage && activePage !== 'jobs' ? `/student?tab=${activePage}` : (location.pathname + location.search);
+  const returnPath = activePage === 'recently-viewed'
+    ? '/recently-viewed'
+    : activePage && activePage !== 'jobs'
+    ? `/student?tab=${activePage}`
+    : (location.pathname + location.search);
   const returnName = pageLabels[activePage] || 'workspace';
   const navState = { from: returnPath, fromName: returnName, activePage };
 
@@ -91,6 +97,7 @@ export default function Navbar({ workspaceLabel, activePage, onNavChange }) {
 
   const navItems = [
     { key: 'jobs', label: 'Job opportunities', desc: 'Explore open student positions', icon: BriefcaseBusiness },
+    { key: 'recently-viewed', label: 'Recently viewed', desc: 'Revisit the last 5 jobs you opened', icon: History },
     { key: 'skills', label: 'Skill exchange', desc: 'Browse & join peer learning sessions', icon: BookOpen },
     { key: 'applications', label: 'My applications', desc: 'Track your submitted applications', icon: FileText },
     { key: 'booked-sessions', label: 'Booked sessions', desc: 'View upcoming registered sessions', icon: CalendarCheck2 },

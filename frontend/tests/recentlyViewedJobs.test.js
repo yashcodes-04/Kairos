@@ -43,3 +43,39 @@ test('keeps recently viewed histories separate per user ID', () => {
   assert.deepEqual(ananyaHistory.map((item) => item.id), [20]);
   assert.deepEqual(emptyHistory, []);
 });
+
+test('stores location and hours while remaining compatible with older stored entries', () => {
+  globalThis.localStorage = new MemoryStorage();
+
+  // Simulate an older entry saved without location or hours
+  globalThis.localStorage.setItem(
+    'kairos_recently_viewed_jobs_1',
+    JSON.stringify([
+      { id: 99, title: 'Legacy Role', company: 'Old Co', type: 'Remote', pay: '200', viewedAt: '2026-12-01T10:00:00.000Z' },
+    ])
+  );
+
+  recordRecentlyViewedJob(1, {
+    id: 1,
+    title: 'Frontend Developer',
+    company: 'Spy Tech',
+    type: 'Hybrid',
+    location: 'Village Jansla, near Chitkara University',
+    hours: '15-20 hours',
+    pay: '250',
+  });
+
+  const history = getRecentlyViewedJobs(1);
+  assert.equal(history.length, 2);
+  assert.equal(history[0].location, 'Village Jansla, near Chitkara University');
+  assert.equal(history[0].hours, '15-20 hours');
+  assert.equal(history[1].title, 'Legacy Role');
+  assert.equal(history[1].location, undefined);
+});
+
+test('handles malformed localStorage data gracefully', () => {
+  globalThis.localStorage = new MemoryStorage();
+  globalThis.localStorage.setItem('kairos_recently_viewed_jobs_1', '{bad-json');
+
+  assert.deepEqual(getRecentlyViewedJobs(1), []);
+});
