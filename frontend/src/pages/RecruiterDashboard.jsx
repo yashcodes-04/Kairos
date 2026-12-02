@@ -297,7 +297,7 @@ export default function RecruiterDashboard() {
     addNotification({
       title: wasSubmitted ? 'About Us updated' : 'Company profile completed',
       body: wasSubmitted
-        ? 'Manager names and official email IDs have been saved.'
+        ? 'Manager details and Instagram account have been saved.'
         : 'Your company details are submitted and your recruiter workspace is unlocked.',
       type: 'system',
     });

@@ -9,11 +9,9 @@ import {
   Mail,
   MapPin,
   Pencil,
-  Plus,
   RefreshCw,
   Save,
-  Trash2,
-  Users,
+  UserRound,
 } from 'lucide-react';
 import './AboutUsSection.css';
 
@@ -28,16 +26,17 @@ const buildInstagramUrl = (handle) => {
 };
 
 function AboutUsForm({ aboutUs, onSaveAboutUs, onGoToListings }) {
+  const initialManager = Array.isArray(aboutUs?.managers) && aboutUs.managers.length
+    ? aboutUs.managers[0]
+    : { name: '', email: '' };
+
   const [companyName, setCompanyName] = useState(() => aboutUs?.companyName || '');
   const [companyAddress, setCompanyAddress] = useState(() => aboutUs?.companyAddress || '');
   const [instagramHandle, setInstagramHandle] = useState(() => aboutUs?.instagramHandle || '');
   const [companyEmail, setCompanyEmail] = useState(() => aboutUs?.companyEmail || '');
   const [about, setAbout] = useState(() => aboutUs?.about || '');
-  const [managers, setManagers] = useState(() =>
-    Array.isArray(aboutUs?.managers) && aboutUs.managers.length
-      ? aboutUs.managers.map((m) => ({ name: m.name || '', email: m.email || '' }))
-      : [{ name: '', email: '' }]
-  );
+  const [managerName, setManagerName] = useState(() => initialManager?.name || '');
+  const [managerEmail, setManagerEmail] = useState(() => initialManager?.email || '');
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState('');
@@ -47,42 +46,18 @@ function AboutUsForm({ aboutUs, onSaveAboutUs, onGoToListings }) {
 
   const isLocked = useMemo(() => Boolean(aboutUs?.submitted), [aboutUs?.submitted]);
 
-  const handleManagerChange = useCallback((index, field, value) => {
-    setManagers((prev) =>
-      prev.map((manager, idx) => (idx === index ? { ...manager, [field]: value } : manager))
-    );
-    setErrors((prev) => {
-      const key = `manager_${index}_${field}`;
-      if (!prev[key]) return prev;
-      const next = { ...prev };
-      delete next[key];
-      return next;
-    });
-  }, []);
-
-  const handleAddManager = useCallback(() => {
-    setManagers((prev) => [...prev, { name: '', email: '' }]);
-  }, []);
-
-  const handleRemoveManager = useCallback((index) => {
-    setManagers((prev) => (prev.length > 1 ? prev.filter((_, idx) => idx !== index) : prev));
-    setErrors({});
-  }, []);
-
   const hasChanges = useMemo(() => {
     if (!aboutUs) return false;
     if (!isLocked) return true;
-    const emailChanged = companyEmail.trim().toLowerCase() !== String(aboutUs.companyEmail || '').trim().toLowerCase();
-    const prevManagers = Array.isArray(aboutUs.managers) ? aboutUs.managers : [];
-    const managersChanged =
-      managers.length !== prevManagers.length ||
-      managers.some(
-        (m, idx) =>
-          m.name.trim() !== String(prevManagers[idx]?.name || '').trim() ||
-          m.email.trim().toLowerCase() !== String(prevManagers[idx]?.email || '').trim().toLowerCase()
-      );
-    return emailChanged || managersChanged;
-  }, [aboutUs, companyEmail, isLocked, managers]);
+    const prevManager = Array.isArray(aboutUs.managers) && aboutUs.managers.length
+      ? aboutUs.managers[0]
+      : { name: '', email: '' };
+    const instagramChanged = instagramHandle.trim() !== String(aboutUs.instagramHandle || '').trim();
+    const managerChanged =
+      managerName.trim() !== String(prevManager?.name || '').trim() ||
+      managerEmail.trim().toLowerCase() !== String(prevManager?.email || '').trim().toLowerCase();
+    return instagramChanged || managerChanged;
+  }, [aboutUs, instagramHandle, isLocked, managerEmail, managerName]);
 
   const validate = useCallback(() => {
     const nextErrors = {};
@@ -90,29 +65,25 @@ function AboutUsForm({ aboutUs, onSaveAboutUs, onGoToListings }) {
     if (!isLocked) {
       if (!companyName.trim()) nextErrors.companyName = 'Company name is required.';
       if (!companyAddress.trim()) nextErrors.companyAddress = 'Company address is required.';
-      if (!instagramHandle.trim()) nextErrors.instagramHandle = 'Official Instagram account is required.';
+      if (!companyEmail.trim()) {
+        nextErrors.companyEmail = 'Official company email address is required.';
+      } else if (!EMAIL_REGEX.test(companyEmail.trim())) {
+        nextErrors.companyEmail = 'Enter a valid official company email address.';
+      }
       if (!about.trim()) nextErrors.about = 'About section is required.';
     }
 
-    if (!companyEmail.trim()) {
-      nextErrors.companyEmail = 'Official company email address is required.';
-    } else if (!EMAIL_REGEX.test(companyEmail.trim())) {
-      nextErrors.companyEmail = 'Enter a valid official company email address.';
+    if (!managerName.trim()) {
+      nextErrors.managerName = 'Manager name is required.';
+    }
+    if (!managerEmail.trim()) {
+      nextErrors.managerEmail = 'Manager email ID is required.';
+    } else if (!EMAIL_REGEX.test(managerEmail.trim())) {
+      nextErrors.managerEmail = 'Enter a valid manager email ID.';
     }
 
-    managers.forEach((manager, index) => {
-      if (!manager.name.trim()) {
-        nextErrors[`manager_${index}_name`] = 'Manager name is required.';
-      }
-      if (!manager.email.trim()) {
-        nextErrors[`manager_${index}_email`] = 'Manager email ID is required.';
-      } else if (!EMAIL_REGEX.test(manager.email.trim())) {
-        nextErrors[`manager_${index}_email`] = 'Enter a valid manager email ID.';
-      }
-    });
-
     return nextErrors;
-  }, [about, companyAddress, companyEmail, companyName, instagramHandle, isLocked, managers]);
+  }, [about, companyAddress, companyEmail, companyName, isLocked, managerEmail, managerName]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -137,16 +108,18 @@ function AboutUsForm({ aboutUs, onSaveAboutUs, onGoToListings }) {
         instagramHandle: instagramHandle.trim(),
         companyEmail: companyEmail.trim().toLowerCase(),
         about: about.trim(),
-        managers: managers.map((m) => ({
-          name: m.name.trim(),
-          email: m.email.trim().toLowerCase(),
-        })),
+        managers: [
+          {
+            name: managerName.trim(),
+            email: managerEmail.trim().toLowerCase(),
+          },
+        ],
       });
       setErrors({});
       setIsFeedbackError(false);
       setFeedback(
         isLocked
-          ? 'Manager names and email IDs updated successfully.'
+          ? 'Manager details and Instagram account updated successfully.'
           : 'Company About Us profile submitted! Your workspace is now unlocked.'
       );
     } catch (err) {
@@ -169,10 +142,10 @@ function AboutUsForm({ aboutUs, onSaveAboutUs, onGoToListings }) {
           <span className={isLocked ? 'about-us-lock-tag' : 'about-us-editable-tag'}>
             {isLocked ? (
               <>
-                <Lock size={11} /> Company info locked
+                <Lock size={11} /> Company details locked · Instagram editable
               </>
             ) : (
-              'All fields compulsory'
+              'Compulsory except Instagram'
             )}
           </span>
         </div>
@@ -211,6 +184,8 @@ function AboutUsForm({ aboutUs, onSaveAboutUs, onGoToListings }) {
                 if (errors.companyEmail) setErrors((prev) => ({ ...prev, companyEmail: '' }));
               }}
               placeholder="e.g. careers@company.com"
+              readOnly={isLocked}
+              disabled={isLocked}
               aria-invalid={Boolean(errors.companyEmail)}
               required
             />
@@ -241,27 +216,20 @@ function AboutUsForm({ aboutUs, onSaveAboutUs, onGoToListings }) {
 
           <div className="about-us-field">
             <label htmlFor="aboutInstagram">
-              <AtSign size={13} /> Official Instagram account <span className="about-us-required">*</span>
+              <AtSign size={13} /> Official Instagram account{' '}
+              <span className="about-us-optional">(Optional · Editable)</span>
             </label>
             <input
               id="aboutInstagram"
               value={instagramHandle}
-              onChange={(e) => {
-                setInstagramHandle(e.target.value);
-                if (errors.instagramHandle) setErrors((prev) => ({ ...prev, instagramHandle: '' }));
-              }}
+              onChange={(e) => setInstagramHandle(e.target.value)}
               placeholder="e.g. @spytech.official"
-              readOnly={isLocked}
-              disabled={isLocked}
-              aria-invalid={Boolean(errors.instagramHandle)}
-              required
             />
-            {instagramUrl && isLocked && (
+            {instagramUrl && (
               <a className="about-us-insta-link" href={instagramUrl} target="_blank" rel="noreferrer">
-                <ExternalLink size={11} /> {instagramHandle}
+                <ExternalLink size={11} /> {instagramHandle.trim()}
               </a>
             )}
-            {errors.instagramHandle && <span className="about-us-field-error">{errors.instagramHandle}</span>}
           </div>
         </div>
       </div>
@@ -269,72 +237,54 @@ function AboutUsForm({ aboutUs, onSaveAboutUs, onGoToListings }) {
       <div className="about-us-subsection">
         <div className="about-us-subsection-header">
           <h2>
-            <Users size={18} /> Manager(s) of the Company
+            <UserRound size={18} /> Manager of the Company
           </h2>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span className="about-us-editable-tag">
-              <Pencil size={11} /> Editable anytime
-            </span>
-            <button
-              type="button"
-              className="about-us-add-manager-btn"
-              onClick={handleAddManager}
-            >
-              <Plus size={13} /> Add manager
-            </button>
-          </div>
+          <span className="about-us-editable-tag">
+            <Pencil size={11} /> Editable anytime
+          </span>
         </div>
 
-        <div className="about-us-managers-list">
-          {managers.map((manager, index) => (
-            <div key={index} className="about-us-manager-row">
-              <div className="about-us-field">
-                <label htmlFor={`managerName-${index}`}>
-                  Manager {index + 1} name <span className="about-us-required">*</span>
-                </label>
-                <input
-                  id={`managerName-${index}`}
-                  value={manager.name}
-                  onChange={(e) => handleManagerChange(index, 'name', e.target.value)}
-                  placeholder="e.g. Gurpreet Singh"
-                  aria-invalid={Boolean(errors[`manager_${index}_name`])}
-                  required
-                />
-                {errors[`manager_${index}_name`] && (
-                  <span className="about-us-field-error">{errors[`manager_${index}_name`]}</span>
-                )}
-              </div>
+        <div className="about-us-manager-row">
+          <div className="about-us-field">
+            <label htmlFor="managerName">
+              Manager name <span className="about-us-required">*</span>
+            </label>
+            <input
+              id="managerName"
+              value={managerName}
+              onChange={(e) => {
+                setManagerName(e.target.value);
+                if (errors.managerName) setErrors((prev) => ({ ...prev, managerName: '' }));
+              }}
+              placeholder="e.g. Gurpreet Singh"
+              aria-invalid={Boolean(errors.managerName)}
+              required
+            />
+            {errors.managerName && (
+              <span className="about-us-field-error">{errors.managerName}</span>
+            )}
+          </div>
 
-              <div className="about-us-field">
-                <label htmlFor={`managerEmail-${index}`}>
-                  Manager {index + 1} email ID <span className="about-us-required">*</span>
-                </label>
-                <input
-                  id={`managerEmail-${index}`}
-                  type="email"
-                  value={manager.email}
-                  onChange={(e) => handleManagerChange(index, 'email', e.target.value)}
-                  placeholder="e.g. manager@company.com"
-                  aria-invalid={Boolean(errors[`manager_${index}_email`])}
-                  required
-                />
-                {errors[`manager_${index}_email`] && (
-                  <span className="about-us-field-error">{errors[`manager_${index}_email`]}</span>
-                )}
-              </div>
-
-              {managers.length > 1 && (
-                <button
-                  type="button"
-                  className="about-us-remove-manager-btn"
-                  onClick={() => handleRemoveManager(index)}
-                  title={`Remove manager ${index + 1}`}
-                >
-                  <Trash2 size={13} /> Remove
-                </button>
-              )}
-            </div>
-          ))}
+          <div className="about-us-field">
+            <label htmlFor="managerEmail">
+              Manager email ID <span className="about-us-required">*</span>
+            </label>
+            <input
+              id="managerEmail"
+              type="email"
+              value={managerEmail}
+              onChange={(e) => {
+                setManagerEmail(e.target.value);
+                if (errors.managerEmail) setErrors((prev) => ({ ...prev, managerEmail: '' }));
+              }}
+              placeholder="e.g. manager@company.com"
+              aria-invalid={Boolean(errors.managerEmail)}
+              required
+            />
+            {errors.managerEmail && (
+              <span className="about-us-field-error">{errors.managerEmail}</span>
+            )}
+          </div>
         </div>
       </div>
 
@@ -401,7 +351,7 @@ function AboutUsForm({ aboutUs, onSaveAboutUs, onGoToListings }) {
             {saving
               ? 'Saving...'
               : isLocked
-              ? 'Save manager & email updates'
+              ? 'Save updates'
               : 'Submit company details'}
           </button>
         </div>
@@ -427,14 +377,14 @@ export default function AboutUsSection({
           <h1>About us</h1>
           <p>
             {isLocked
-              ? 'Official company information is locked. You can update manager names and email IDs anytime.'
+              ? 'Official company information is locked. You can update manager details and your Instagram account anytime.'
               : 'Fill in all compulsory company details to complete your registration and unlock your recruiter workspace.'}
           </p>
         </div>
         <div className={`about-us-status-pill ${isLocked ? 'locked' : 'pending'}`}>
           {isLocked ? (
             <>
-              <Lock size={13} /> Locked · Managers & Emails Editable
+              <Lock size={13} /> Locked · Manager & Instagram Editable
             </>
           ) : (
             <>
@@ -452,7 +402,7 @@ export default function AboutUsSection({
           <div>
             <strong>Complete your company About Us form to continue</strong>
             <p>
-              All fields below are compulsory after registration. Once submitted, only manager names and email IDs can be edited.
+              All compulsory fields below must be filled after registration (Instagram is optional). Once submitted, only manager details and Instagram can be edited.
             </p>
           </div>
         </div>

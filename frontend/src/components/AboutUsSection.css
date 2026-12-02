@@ -145,6 +145,12 @@
   color: var(--error);
 }
 
+.about-us-optional {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 .about-us-field input,
 .about-us-field textarea {
   width: 100%;
@@ -206,59 +212,15 @@
   text-decoration: underline;
 }
 
-.about-us-managers-list {
-  display: grid;
-  gap: 12px;
-}
-
 .about-us-manager-row {
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--cream);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  align-items: end;
-}
-
-.about-us-add-manager-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 11px;
-  border: 1px solid var(--green);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--green);
-  cursor: pointer;
-  font: 800 11px "DM Sans", sans-serif;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.about-us-add-manager-btn:hover {
-  background: var(--green);
-  color: #ffffff;
-}
-
-.about-us-remove-manager-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 10px 11px;
-  border: 1px solid #f8b4b1;
-  border-radius: 8px;
-  background: #fdf2f2;
-  color: #c8413b;
-  cursor: pointer;
-  font: 800 11px "DM Sans", sans-serif;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.about-us-remove-manager-btn:hover {
-  background: #c8413b;
-  color: #ffffff;
-  border-color: #c8413b;
+  align-items: start;
 }
 
 .about-us-footer {
@@ -386,23 +348,6 @@
 .dark-theme .about-us-manager-row {
   background: #1c2128;
   border-color: #2d333b;
-}
-
-.dark-theme .about-us-add-manager-btn {
-  background: #162821;
-  border-color: #2b5c49;
-  color: #6dcdaa;
-}
-
-.dark-theme .about-us-add-manager-btn:hover {
-  background: var(--green);
-  color: #ffffff;
-}
-
-.dark-theme .about-us-remove-manager-btn {
-  background: rgba(200, 65, 59, 0.14);
-  border-color: rgba(248, 180, 177, 0.3);
-  color: #f89b96;
 }
 
 .dark-theme .about-us-secondary-btn {

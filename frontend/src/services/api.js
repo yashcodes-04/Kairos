@@ -357,7 +357,7 @@ const mockApi = {
       return {
         companyName: aboutUs.companyName || r.company_name || '',
         managers: Array.isArray(aboutUs.managers) && aboutUs.managers.length
-          ? aboutUs.managers.map((m) => ({ name: m?.name || '', email: m?.email || '' }))
+          ? [{ name: aboutUs.managers[0]?.name || '', email: aboutUs.managers[0]?.email || '' }]
           : [{ name: '', email: '' }],
         companyAddress: aboutUs.companyAddress || '',
         instagramHandle: aboutUs.instagramHandle || '',
@@ -386,40 +386,38 @@ const mockApi = {
         email: String(m?.email || '').trim().toLowerCase(),
       }));
 
-      if (!cleanedManagers.length) {
-        throw new Error('Please add at least one manager.');
+      if (cleanedManagers.length !== 1) {
+        throw new Error('Exactly one manager must be configured.');
       }
-      for (let i = 0; i < cleanedManagers.length; i += 1) {
-        if (!cleanedManagers[i].name) {
-          throw new Error(`Please enter a name for manager ${i + 1}.`);
-        }
-        if (!emailRegex.test(cleanedManagers[i].email)) {
-          throw new Error(`Please enter a valid email ID for manager ${i + 1}.`);
-        }
+      if (!cleanedManagers[0].name) {
+        throw new Error('Please enter the manager name.');
+      }
+      if (!emailRegex.test(cleanedManagers[0].email)) {
+        throw new Error('Please enter a valid manager email ID.');
       }
 
-      const companyEmail = String(payload?.companyEmail || '').trim().toLowerCase();
-      if (!emailRegex.test(companyEmail)) {
-        throw new Error('Please enter a valid official company email address.');
-      }
+      const instagramHandle = String(payload?.instagramHandle || '').trim();
 
       if (alreadySubmitted) {
-        // Only manager names, manager email IDs, and official company email can be edited once submitted.
+        // Only the single manager (name & email ID) and optional Instagram account can be edited once submitted.
         r.aboutUs = {
           ...r.aboutUs,
           managers: cleanedManagers,
-          companyEmail,
+          instagramHandle,
           submitted: true,
           updatedAt: new Date().toISOString(),
         };
       } else {
         const companyName = String(payload?.companyName || '').trim();
         const companyAddress = String(payload?.companyAddress || '').trim();
-        const instagramHandle = String(payload?.instagramHandle || '').trim();
+        const companyEmail = String(payload?.companyEmail || '').trim().toLowerCase();
         const about = String(payload?.about || '').trim();
 
-        if (!companyName || !companyAddress || !instagramHandle || !about) {
-          throw new Error('All company details are compulsory. Please fill every field.');
+        if (!companyName || !companyAddress || !about) {
+          throw new Error('All compulsory company details must be filled.');
+        }
+        if (!emailRegex.test(companyEmail)) {
+          throw new Error('Please enter a valid official company email address.');
         }
 
         r.company_name = companyName;
