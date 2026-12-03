@@ -5,6 +5,7 @@ import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { useNotifications } from '../context/NotificationContext';
+import { recordRecentlyViewedJob } from '../utils/recentlyViewedJobs';
 
 export default function JobDetailsPage() {
   const { jobId } = useParams();
@@ -40,9 +41,19 @@ export default function JobDetailsPage() {
         api.getStudentApplications(user.id),
         api.getSavedJobIds(user.id),
       ]);
+      const matchedApplication = applications.find((item) => Number(item.job_id) === Number(jobId)) || null;
       setJob(jobData || null);
-      setApplication(applications.find((item) => Number(item.job_id) === Number(jobId)) || null);
+      setApplication(matchedApplication);
       setSaved(savedIds.map(Number).includes(Number(jobId)));
+
+      if (jobData && user?.id) {
+        const vac = jobData.vacancies !== undefined ? Number(jobData.vacancies) : 1;
+        const jobIsPaused = jobData.status === 'Paused' || vac === 0;
+        const canView = !jobIsPaused || matchedApplication?.status === 'Accepted' || matchedApplication?.status === 'Rejected';
+        if (canView) {
+          recordRecentlyViewedJob(user.id, jobData);
+        }
+      }
     } catch (err) {
       console.error('Error loading job details:', err);
     } finally {

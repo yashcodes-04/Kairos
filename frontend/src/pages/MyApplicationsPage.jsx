@@ -58,28 +58,26 @@ export default function MyApplicationsPage({ user, onNavigate }) {
     }
   };
 
-  const counts = useMemo(() => {
-    const liveApplications = applications.filter(
+  const { liveApplications, liveSavedJobs } = useMemo(() => {
+    const activeApps = applications.filter(
       (item) => !((item.job_status === 'Paused' || item.vacancies <= 0) && item.status !== 'Accepted' && item.status !== 'Rejected')
     );
-    const liveSavedJobs = savedJobs.filter(
+    const activeSaved = savedJobs.filter(
       (job) => job.status !== 'Paused' && (job.vacancies === undefined || Number(job.vacancies) > 0)
     );
+    return { liveApplications: activeApps, liveSavedJobs: activeSaved };
+  }, [applications, savedJobs]);
+
+  const counts = useMemo(() => {
     return {
       applied: liveApplications.filter((item) => item.status === 'Applied').length,
       accepted: liveApplications.filter((item) => item.status === 'Accepted').length,
       rejected: liveApplications.filter((item) => item.status === 'Rejected').length,
       saved: liveSavedJobs.length,
     };
-  }, [applications, savedJobs]);
+  }, [liveApplications, liveSavedJobs]);
 
   const visibleItems = useMemo(() => {
-    const liveApplications = applications.filter(
-      (item) => !((item.job_status === 'Paused' || item.vacancies <= 0) && item.status !== 'Accepted' && item.status !== 'Rejected')
-    );
-    const liveSavedJobs = savedJobs.filter(
-      (job) => job.status !== 'Paused' && (job.vacancies === undefined || Number(job.vacancies) > 0)
-    );
     const source = activeTab === 'saved'
       ? liveSavedJobs.map((job) => ({ ...job, job_title: job.title, company_name: job.company, work_type: job.type, status: 'Saved' }))
       : liveApplications.filter((item) => item.status.toLowerCase() === activeTab);
@@ -88,7 +86,7 @@ export default function MyApplicationsPage({ user, onNavigate }) {
       if (sortBy === 'pay') return Number.parseInt(right.pay, 10) - Number.parseInt(left.pay, 10);
       return Number(right.application_id || right.id) - Number(left.application_id || left.id);
     });
-  }, [activeTab, applications, savedJobs, sortBy]);
+  }, [activeTab, liveApplications, liveSavedJobs, sortBy]);
 
   return (
     <main className="student-workspace-content applications-page">
@@ -100,7 +98,7 @@ export default function MyApplicationsPage({ user, onNavigate }) {
         </div>
         <div className="application-hero-stat">
           <BriefcaseBusiness size={19} />
-          <strong>{applications.length}</strong>
+          <strong>{liveApplications.length}</strong>
           <span>applications sent</span>
         </div>
       </section>

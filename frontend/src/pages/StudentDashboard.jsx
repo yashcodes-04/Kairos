@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import JobCardStudent from '../components/JobCardStudent';
@@ -7,13 +7,32 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { useDispatch, useSelector } from 'react-redux';
 import { loadActiveJobs } from '../store/jobsSlice';
-import { Search, Sparkles, Bookmark, RefreshCw, FileText, XCircle } from 'lucide-react';
+import {
+  Search,
+  Bookmark,
+  RefreshCw,
+  FileText,
+  RotateCcw,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
+import {
+  filterAndSortJobs,
+  getUniqueLocations,
+} from '../utils/jobFilters';
 
 import SkillExchangePage from './SkillExchangePage';
 import MySessionsPage from './MySessionsPage';
 import BookedSessionsPage from './BookedSessionsPage';
 import MyApplicationsPage from './MyApplicationsPage';
 import SessionEarningsPage from './SessionEarningsPage';
+
+const WORK_TYPE_OPTIONS = [
+  { value: 'all', label: 'All types' },
+  { value: 'Remote', label: 'Remote' },
+  { value: 'Hybrid', label: 'Hybrid' },
+  { value: 'On-site', label: 'On-site' },
+];
 
 export default function StudentDashboard() {
   const { user } = useAuth();
@@ -24,8 +43,17 @@ export default function StudentDashboard() {
   const jobs = useSelector((state) => state.jobs.active);
   const [savedJobIds, setSavedJobIds] = useState([]);
   const [studentApplications, setStudentApplications] = useState([]);
-  const [filterTab, setFilterTab] = useState('all'); // 'all' | 'accepted' | 'applied' | 'saved'
+  const [filterTab, setFilterTab] = useState('all'); // 'all' | 'applied' | 'saved'
   const [searchTerm, setSearchTerm] = useState('');
+  const [workTypeFilter, setWorkTypeFilter] = useState('all');
+  const [locationFilter, setLocationFilter] = useState('all');
+  const [minPay, setMinPay] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [draftWorkType, setDraftWorkType] = useState('all');
+  const [draftLocation, setDraftLocation] = useState('all');
+  const [draftMinPay, setDraftMinPay] = useState('');
+  const filtersPopoverRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const initialTab = searchParams.get('tab') || searchParams.get('page') || location.state?.activePage || 'jobs';
@@ -41,6 +69,10 @@ export default function StudentDashboard() {
   const handlePageChange = (page) => {
     if (page === 'settings') {
       navigate('/settings');
+      return;
+    }
+    if (page === 'recently-viewed') {
+      navigate('/recently-viewed');
       return;
     }
     setActivePage(page);
@@ -89,6 +121,28 @@ export default function StudentDashboard() {
     };
   }, [user?.id]);
 
+  useEffect(() => {
+    if (!filtersOpen) return;
+
+    const handleOutsideClick = (event) => {
+      if (filtersPopoverRef.current && !filtersPopoverRef.current.contains(event.target)) {
+        setFiltersOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setFiltersOpen(false);
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('touchstart', handleOutsideClick);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('touchstart', handleOutsideClick);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [filtersOpen]);
+
   const appliedJobIds = useMemo(() => {
     return studentApplications.map((a) => Number(a.job_id));
   }, [studentApplications]);
@@ -131,7 +185,7 @@ export default function StudentDashboard() {
     try {
       if (isSaved) {
         setSavedJobIds((prev) => prev.filter((id) => id !== jobId));
-        await api.unsaveJob(user.id, jobId);
+        await api.removeSavedJob(user.id, jobId);
       } else {
         setSavedJobIds((prev) => [...prev, jobId]);
         await api.saveJob(user.id, jobId);
@@ -157,29 +211,125 @@ export default function StudentDashboard() {
     });
   }, [jobs, acceptedJobIds, rejectedJobIds]);
 
-  const filteredJobs = useMemo(() => {
-    const term = searchTerm.trim().toLowerCase();
-    return liveJobs.filter((job) => {
-      const matchesSearch =
-        !term ||
-        `${job.title} ${job.location} ${job.type} ${job.company} ${job.recruiter_name || ''}`
-          .toLowerCase()
-          .includes(term);
+  const availableLocations = useMemo(() => getUniqueLocations(liveJobs), [liveJobs]);
 
-      let matchesFilter = true;
-      if (filterTab === 'accepted') {
-        matchesFilter = acceptedJobIds.includes(job.id);
-      } else if (filterTab === 'rejected') {
-        matchesFilter = rejectedJobIds.includes(job.id);
-      } else if (filterTab === 'applied') {
-        matchesFilter = appliedJobIds.includes(job.id);
-      } else if (filterTab === 'saved') {
-        matchesFilter = savedJobIds.includes(job.id);
-      }
+  const appliedDropdownFilterCount =
+    (workTypeFilter !== 'all' ? 1 : 0) +
+    (locationFilter !== 'all' ? 1 : 0) +
+    (minPay.trim() !== '' ? 1 : 0);
 
-      return matchesSearch && matchesFilter;
-    });
-  }, [liveJobs, searchTerm, filterTab, savedJobIds, appliedJobIds, acceptedJobIds, rejectedJobIds]);
+  const toggleFiltersPopover = () => {
+    if (!filtersOpen) {
+      setDraftWorkType(workTypeFilter);
+      setDraftLocation(locationFilter);
+      setDraftMinPay(minPay);
+    }
+    setFiltersOpen((prev) => !prev);
+  };
+
+  const handleApplyPopoverFilters = (event) => {
+    event.preventDefault();
+    setWorkTypeFilter(draftWorkType);
+    setLocationFilter(draftLocation);
+    setMinPay(draftMinPay);
+    setFiltersOpen(false);
+  };
+
+  const handleClearPopoverFilters = () => {
+    setDraftWorkType('all');
+    setDraftLocation('all');
+    setDraftMinPay('');
+    setWorkTypeFilter('all');
+    setLocationFilter('all');
+    setMinPay('');
+    setFiltersOpen(false);
+  };
+
+  const activeFiltersList = useMemo(() => {
+    const items = [];
+    if (searchTerm.trim()) {
+      items.push({
+        key: 'search',
+        label: `Search: "${searchTerm.trim()}"`,
+        onClear: () => setSearchTerm(''),
+      });
+    }
+    if (workTypeFilter !== 'all') {
+      items.push({
+        key: 'workType',
+        label: `Work type: ${workTypeFilter}`,
+        onClear: () => setWorkTypeFilter('all'),
+      });
+    }
+    if (locationFilter !== 'all') {
+      items.push({
+        key: 'location',
+        label: `Location: ${locationFilter}`,
+        onClear: () => setLocationFilter('all'),
+      });
+    }
+    if (minPay.trim() !== '') {
+      items.push({
+        key: 'minPay',
+        label: `Min pay: ₹${minPay.trim()}/hr`,
+        onClear: () => setMinPay(''),
+      });
+    }
+    if (filterTab !== 'all') {
+      const tabNames = {
+        applied: 'Applied',
+        saved: 'Saved',
+      };
+      items.push({
+        key: 'tab',
+        label: `Tab: ${tabNames[filterTab] || filterTab}`,
+        onClear: () => setFilterTab('all'),
+      });
+    }
+    return items;
+  }, [searchTerm, workTypeFilter, locationFilter, minPay, filterTab]);
+
+  const hasActiveFilters = activeFiltersList.length > 0;
+
+  const handleClearFilters = () => {
+    setSearchTerm('');
+    setWorkTypeFilter('all');
+    setLocationFilter('all');
+    setMinPay('');
+    setDraftWorkType('all');
+    setDraftLocation('all');
+    setDraftMinPay('');
+    setFilterTab('all');
+  };
+
+  const filteredJobs = useMemo(
+    () =>
+      filterAndSortJobs(liveJobs, {
+        searchTerm,
+        workTypeFilter,
+        locationFilter,
+        minPay,
+        sortBy,
+        filterTab,
+        acceptedJobIds,
+        rejectedJobIds,
+        appliedJobIds,
+        savedJobIds,
+      }),
+    [
+      liveJobs,
+      searchTerm,
+      workTypeFilter,
+      locationFilter,
+      minPay,
+      sortBy,
+      filterTab,
+      acceptedJobIds,
+      rejectedJobIds,
+      appliedJobIds,
+      savedJobIds,
+    ]
+  );
 
   return (
     <div className="dashboard-screen student-screen">
@@ -227,11 +377,7 @@ export default function StudentDashboard() {
             <div>
               <p className="small-heading">LIVE OPPORTUNITIES</p>
               <h2>
-                {filterTab === 'accepted'
-                  ? ' Accepted Applications'
-                  : filterTab === 'rejected'
-                  ? ' Declined Applications'
-                  : filterTab === 'applied'
+                {filterTab === 'applied'
                   ? 'Your Applied Roles'
                   : filterTab === 'saved'
                   ? 'Your Saved Jobs'
@@ -240,37 +386,21 @@ export default function StudentDashboard() {
             </div>
 
             <div className="job-tools">
-              <div className="tab-pills-group">
+              <div className="tab-pills-group" role="tablist" aria-label="Job status filter">
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={filterTab === 'all'}
                   className={`text-action ${filterTab === 'all' ? 'selected' : ''}`}
                   onClick={() => setFilterTab('all')}
                 >
                   All ({liveJobs.length})
                 </button>
 
-                {acceptedJobIds.length > 0 && (
-                  <button
-                    type="button"
-                    className={`text-action accepted-tab ${filterTab === 'accepted' ? 'selected' : ''}`}
-                    onClick={() => setFilterTab('accepted')}
-                  >
-                    <Sparkles size={12} style={{ marginRight: '3px' }} /> Accepted ({acceptedJobIds.length})
-                  </button>
-                )}
-
-                {rejectedJobIds.length > 0 && (
-                  <button
-                    type="button"
-                    className={`text-action rejected-tab ${filterTab === 'rejected' ? 'selected' : ''}`}
-                    onClick={() => setFilterTab('rejected')}
-                  >
-                    <XCircle size={12} style={{ marginRight: '3px' }} /> Rejected ({rejectedJobIds.length})
-                  </button>
-                )}
-
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={filterTab === 'applied'}
                   className={`text-action ${filterTab === 'applied' ? 'selected' : ''}`}
                   onClick={() => setFilterTab('applied')}
                 >
@@ -279,6 +409,9 @@ export default function StudentDashboard() {
 
                 <button
                   id="savedJobsButton"
+                  type="button"
+                  role="tab"
+                  aria-selected={filterTab === 'saved'}
                   className={`text-action ${filterTab === 'saved' ? 'selected' : ''}`}
                   onClick={() => setFilterTab('saved')}
                 >
@@ -286,18 +419,156 @@ export default function StudentDashboard() {
                 </button>
               </div>
 
-              <label className="search-box" htmlFor="jobSearch">
-                <Search size={15} style={{ color: 'var(--muted)', flexShrink: 0 }} />
-                <input
-                  id="jobSearch"
-                  type="search"
-                  placeholder="Search jobs, companies, or locations"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </label>
+              <div className="job-controls-row">
+                <label className="search-box" htmlFor="jobSearch">
+                  <Search size={15} style={{ color: 'var(--muted)', flexShrink: 0 }} />
+                  <input
+                    id="jobSearch"
+                    type="search"
+                    placeholder="Search jobs, companies, or keywords"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </label>
+
+                <div className="filters-popover-wrap" ref={filtersPopoverRef}>
+                  <button
+                    type="button"
+                    className={`filters-popover-trigger ${filtersOpen || appliedDropdownFilterCount > 0 ? 'active' : ''}`}
+                    onClick={toggleFiltersPopover}
+                    aria-expanded={filtersOpen}
+                    aria-haspopup="dialog"
+                  >
+                    <SlidersHorizontal size={14} />
+                    <span>Filters</span>
+                    {appliedDropdownFilterCount > 0 && (
+                      <b className="filters-trigger-count">{appliedDropdownFilterCount}</b>
+                    )}
+                  </button>
+
+                  {filtersOpen && (
+                    <form
+                      className="filters-popover-menu"
+                      role="dialog"
+                      aria-label="Job filters"
+                      onSubmit={handleApplyPopoverFilters}
+                    >
+                      <div className="filters-popover-header">
+                        <strong>Filter opportunities</strong>
+                        <button
+                          type="button"
+                          className="filters-popover-close"
+                          onClick={() => setFiltersOpen(false)}
+                          aria-label="Close filters"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+
+                      <div className="filters-popover-field">
+                        <span className="filters-popover-label">Work type</span>
+                        <div className="filters-worktype-pills" role="radiogroup" aria-label="Work type">
+                          {WORK_TYPE_OPTIONS.map((option) => (
+                            <button
+                              key={option.value}
+                              type="button"
+                              role="radio"
+                              aria-checked={draftWorkType === option.value}
+                              className={`filters-worktype-pill ${draftWorkType === option.value ? 'active' : ''}`}
+                              onClick={() => setDraftWorkType(option.value)}
+                            >
+                              {option.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <label className="filters-popover-field" htmlFor="locationFilter">
+                        <span className="filters-popover-label">Location</span>
+                        <select
+                          id="locationFilter"
+                          value={draftLocation}
+                          onChange={(e) => setDraftLocation(e.target.value)}
+                        >
+                          <option value="all">All locations</option>
+                          {availableLocations.map((loc) => (
+                            <option key={loc} value={loc}>
+                              {loc}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="filters-popover-field" htmlFor="minPayFilter">
+                        <span className="filters-popover-label">Minimum pay (₹/hr)</span>
+                        <input
+                          id="minPayFilter"
+                          type="number"
+                          min="0"
+                          step="10"
+                          placeholder="e.g. 200"
+                          value={draftMinPay}
+                          onChange={(e) => setDraftMinPay(e.target.value)}
+                        />
+                      </label>
+
+                      <div className="filters-popover-actions">
+                        <button
+                          type="button"
+                          className="filters-clear-btn"
+                          onClick={handleClearPopoverFilters}
+                        >
+                          Clear
+                        </button>
+                        <button type="submit" className="filters-apply-btn">
+                          Apply
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+
+                <label className="jobs-sort-inline" htmlFor="jobSortSelect">
+                  <span>Sort</span>
+                  <select
+                    id="jobSortSelect"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                  >
+                    <option value="newest">Newest first</option>
+                    <option value="pay-desc">Highest pay</option>
+                    <option value="pay-asc">Lowest pay</option>
+                    <option value="company">Company (A–Z)</option>
+                  </select>
+                </label>
+              </div>
             </div>
           </div>
+
+          {activeFiltersList.length > 0 && (
+            <div className="active-filters-bar" aria-label="Active filters">
+              <span className="active-filters-label">Active filters:</span>
+              {activeFiltersList.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  className="active-filter-chip"
+                  onClick={chip.onClear}
+                  aria-label={`Remove ${chip.label}`}
+                >
+                  <span>{chip.label}</span>
+                  <X size={12} />
+                </button>
+              ))}
+              <button
+                type="button"
+                className="active-filters-clear-link"
+                onClick={handleClearFilters}
+              >
+                Clear all
+              </button>
+            </div>
+          )}
 
           {loading ? (
             <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--muted)' }}>
@@ -310,12 +581,8 @@ export default function StudentDashboard() {
                 <Search size={22} />
               </span>
               <h3>
-                {searchTerm
-                  ? 'No roles match that search'
-                  : filterTab === 'accepted'
-                  ? 'No accepted applications yet'
-                  : filterTab === 'rejected'
-                  ? 'No rejected applications'
+                {activeFiltersList.length > 0
+                  ? 'No roles match your filters'
                   : filterTab === 'applied'
                   ? 'You have not applied to any roles yet'
                   : filterTab === 'saved'
@@ -323,18 +590,23 @@ export default function StudentDashboard() {
                   : 'New opportunities are on their way'}
               </h3>
               <p>
-                {searchTerm
-                  ? 'Try another job title or location.'
-                  : filterTab === 'accepted'
-                  ? 'When recruiters accept your application, you will be notified here and can chat directly.'
-                  : filterTab === 'rejected'
-                  ? 'If a recruiter does not move forward with an application, it will appear here.'
+                {activeFiltersList.length > 0
+                  ? 'Try adjusting your search, work type, location, or minimum pay.'
                   : filterTab === 'applied'
-                  ? 'Browse live jobs and click "Apply Now" to start sending applications.'
+                  ? 'Browse live jobs and click "Apply now" on a job page to start sending applications.'
                   : filterTab === 'saved'
-                  ? 'Click "Save " on any job to keep track of roles you like.'
+                  ? 'Click "Save" on any job to keep track of roles you like.'
                   : 'Check back soon — recruiters can publish jobs here anytime.'}
               </p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className="filters-empty-reset-btn"
+                  onClick={handleClearFilters}
+                >
+                  <RotateCcw size={14} /> Clear filters
+                </button>
+              )}
             </div>
           ) : (
             <div id="studentJobsList" className="student-jobs-grid">

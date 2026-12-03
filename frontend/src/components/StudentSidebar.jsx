@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, BriefcaseBusiness, CalendarCheck2, ChartNoAxesCombined, ChevronDown, ChevronRight, FilePenLine, FileText, LayoutDashboard, LogOut, Moon, Presentation, Settings, Sun, UserRound } from 'lucide-react';
+import { BookOpen, BriefcaseBusiness, CalendarCheck2, ChartNoAxesCombined, ChevronDown, ChevronRight, FilePenLine, FileText, History, LayoutDashboard, LogOut, Moon, Presentation, Settings, Sun, UserRound } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
@@ -22,13 +22,18 @@ export default function StudentSidebar({ activePage, onChange }) {
 
   const pageLabels = {
     jobs: 'Job opportunities',
+    'recently-viewed': 'Recently viewed jobs',
     skills: 'Skill Exchange',
     applications: 'My applications',
     'booked-sessions': 'Booked sessions',
     'my-sessions': 'My sessions',
     earnings: 'Session earnings',
   };
-  const returnPath = activePage && activePage !== 'jobs' ? `/student?tab=${activePage}` : '/student';
+  const returnPath = activePage === 'recently-viewed'
+    ? '/recently-viewed'
+    : activePage && activePage !== 'jobs'
+    ? `/student?tab=${activePage}`
+    : '/student';
   const returnName = pageLabels[activePage] || 'workspace';
   const navState = { from: returnPath, fromName: returnName, activePage };
 
@@ -37,6 +42,7 @@ export default function StudentSidebar({ activePage, onChange }) {
       <p className="student-sidebar-label">WORKSPACE</p>
       <nav>
         <button type="button" className={activePage === 'jobs' ? 'active' : ''} onClick={() => onChange('jobs')}><BriefcaseBusiness size={18} /><span>Job opportunities</span><ChevronRight size={15} /></button>
+        <button type="button" className={activePage === 'recently-viewed' ? 'active' : ''} onClick={() => onChange('recently-viewed')}><History size={18} /><span>Recently viewed</span><ChevronRight size={15} /></button>
         <button type="button" className={activePage === 'applications' ? 'active' : ''} onClick={() => onChange('applications')}><FileText size={18} /><span>My applications</span><ChevronRight size={15} /></button>
         <button type="button" className={activePage === 'skills' ? 'active' : ''} onClick={() => onChange('skills')}><BookOpen size={18} /><span>Skill exchange</span><ChevronRight size={15} /></button>
         <button type="button" className={activePage === 'booked-sessions' ? 'active' : ''} onClick={() => onChange('booked-sessions')}><CalendarCheck2 size={18} /><span>Booked sessions</span><ChevronRight size={15} /></button>
