@@ -3781,6 +3781,66 @@ textarea {
   margin-top: 20px;
 }
 
+.jobs-pagination {
+  margin-top: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.jobs-pagination-summary {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.jobs-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.jobs-page-btn,
+.jobs-page-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  font: 700 12px "DM Sans", sans-serif;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.jobs-page-btn:hover:not(:disabled),
+.jobs-page-num:hover:not(.active) {
+  border-color: var(--green);
+  background: var(--light-green);
+  color: var(--green);
+}
+
+.jobs-page-num.active {
+  border-color: var(--green);
+  background: var(--green);
+  color: #ffffff;
+}
+
+.jobs-page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .job-card,
 .student-job-card {
   border: 1px solid var(--line);
@@ -4047,6 +4107,136 @@ textarea {
   border-top: 1px solid var(--line);
 }
 
+.job-card-clickable {
+  cursor: pointer;
+}
+
+.job-card-clickable:hover,
+.job-card-clickable:focus-visible {
+  border-color: var(--green);
+  outline: none;
+}
+
+.job-applicants-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.job-applicants-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.job-applicants-count strong {
+  color: var(--green);
+  font-weight: 800;
+}
+
+.job-applicants-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--green);
+}
+
+.applicants-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.applicants-back-btn,
+.applicants-show-all-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  font: 700 12px "DM Sans", sans-serif;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.applicants-back-btn:hover,
+.applicants-show-all-btn:hover {
+  border-color: var(--green);
+  background: var(--light-green);
+  color: var(--green);
+}
+
+.dark-theme .applicants-back-btn,
+.dark-theme .applicants-show-all-btn {
+  background: #1c2128;
+  border-color: #2d333b;
+  color: #e6edf3;
+}
+
+.dark-theme .applicants-back-btn:hover,
+.dark-theme .applicants-show-all-btn:hover {
+  background: #1a382e;
+  border-color: #2b5c49;
+  color: #6dcdaa;
+}
+
+.applicants-lazy-footer {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.applicants-lazy-status {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.applicants-load-more-btn {
+  padding: 8px 14px;
+  border: 1px solid var(--green);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--green);
+  cursor: pointer;
+  font: 800 12px "DM Sans", sans-serif;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.applicants-load-more-btn:hover {
+  background: var(--green);
+  color: #ffffff;
+}
+
+.dark-theme .applicants-load-more-btn {
+  background: #162821;
+  border-color: #2b5c49;
+  color: #6dcdaa;
+}
+
+.dark-theme .applicants-load-more-btn:hover {
+  background: var(--green);
+  color: #ffffff;
+}
+
 .applicants-title {
   font-size: 13px;
   font-weight: 700;
@@ -4211,6 +4401,26 @@ textarea {
 .dark-theme .student-job-card {
   background: #1c2128;
   border-color: #2d333b;
+}
+
+.dark-theme .jobs-page-btn,
+.dark-theme .jobs-page-num {
+  background: #1c2128;
+  border-color: #2d333b;
+  color: #e6edf3;
+}
+
+.dark-theme .jobs-page-btn:hover:not(:disabled),
+.dark-theme .jobs-page-num:hover:not(.active) {
+  background: #1a382e;
+  border-color: #2b5c49;
+  color: #6dcdaa;
+}
+
+.dark-theme .jobs-page-num.active {
+  background: var(--green);
+  border-color: var(--green);
+  color: #ffffff;
 }
 
 .dark-theme .job-facts span {
