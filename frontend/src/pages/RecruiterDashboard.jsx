@@ -224,11 +224,11 @@ export default function RecruiterDashboard() {
         body:
           nextStatus === 'Accepted'
             ? (companyName
-                ? `Your application for ${jobTitle} at ${companyName} was accepted.`
-                : `Your application for ${jobTitle} was accepted.`)
+              ? `Your application for ${jobTitle} at ${companyName} was accepted.`
+              : `Your application for ${jobTitle} was accepted.`)
             : (companyName
-                ? `Your application for ${jobTitle} at ${companyName} was not accepted.`
-                : `Your application for ${jobTitle} was not accepted.`),
+              ? `Your application for ${jobTitle} at ${companyName} was not accepted.`
+              : `Your application for ${jobTitle} was not accepted.`),
         type: 'application',
         recipient: { role: 'Student', id: studentId },
       });
