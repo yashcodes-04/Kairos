@@ -30,7 +30,7 @@ export default function RecruiterSidebar({
       <nav>
         <button
           type="button"
-          className={activePage === 'listings' || activePage === 'jobs' || activePage === 'post-job' ? 'active' : ''}
+          className={activePage === 'listings' ? 'active' : ''}
           onClick={() => !locked && onChange('listings')}
           disabled={locked}
           style={locked ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}

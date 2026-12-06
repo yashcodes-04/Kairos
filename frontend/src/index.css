@@ -4046,55 +4046,6 @@ textarea {
   font-weight: 500;
 }
 
-.recruiter-contact-box {
-  margin-top: 14px;
-  padding: 12px 14px;
-  background: rgba(23, 107, 89, 0.05);
-  border: 1px dashed #b7d7c9;
-  border-radius: 8px;
-  font-size: 12px;
-  color: var(--ink);
-}
-
-.recruiter-contact-box strong {
-  color: var(--green);
-  display: block;
-  margin-bottom: 4px;
-  font-size: 12px;
-}
-
-.recruiter-contact-box a {
-  color: var(--green);
-  text-decoration: underline;
-  font-weight: 600;
-}
-
-.job-card-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.interest-button {
-  border: 1.5px solid var(--green);
-  border-radius: 8px;
-  padding: 10px 14px;
-  background: var(--surface);
-  color: var(--green);
-  cursor: pointer;
-  font: 700 13px "DM Sans", sans-serif;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-}
-
-.interest-button:hover {
-  color: #ffffff;
-  background: var(--green);
-  transform: translateY(-1px);
-}
-
 .interest-button.saved {
   background: var(--light-green);
   color: var(--green);
@@ -4235,45 +4186,6 @@ textarea {
 .dark-theme .applicants-load-more-btn:hover {
   background: var(--green);
   color: #ffffff;
-}
-
-.applicants-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--green);
-  margin: 0 0 12px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.applicants-list {
-  display: grid;
-  gap: 10px;
-}
-
-.applicant-card {
-  background: rgba(23, 107, 89, 0.04);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 12px 14px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.applicant-info strong {
-  display: block;
-  font-size: 13px;
-  color: var(--ink);
-}
-
-.applicant-info p {
-  margin: 3px 0 0;
-  color: var(--muted);
-  font-size: 12px;
 }
 
 .contact-student-btn {
@@ -4491,16 +4403,6 @@ textarea {
 .dark-theme .student-steps>div {
   background: #1c2128;
   border: 1px solid #2d333b;
-}
-
-.dark-theme .recruiter-contact-box {
-  background: #121820;
-  border-color: #2d4538;
-}
-
-.dark-theme .applicant-card {
-  background: #121820;
-  border-color: #2d333b;
 }
 
 .dark-theme .status.active {
@@ -5215,8 +5117,7 @@ textarea {
   }
 }
 
-.dark-theme .settings-back-btn,
-.dark-theme .recruiter-settings-link {
+.dark-theme .settings-back-btn {
   color: #9be2c8;
 }
 
@@ -5337,22 +5238,6 @@ textarea {
 
 .theme-choice-group button.active strong {
   color: var(--green);
-}
-
-.recruiter-settings-link {
-  margin-top: 13px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--green);
-  font-size: 11px;
-  font-weight: 800;
-  text-decoration: none;
-}
-
-.recruiter-settings-link:hover {
-  color: var(--green-hover);
-  text-decoration: underline;
 }
 
 .dark-theme .theme-choice-group button {
@@ -6878,76 +6763,6 @@ textarea {
   }
 }
 
-/* ==========================================================================
-   Applicant Acceptance & Chat System Styles
-   ========================================================================== */
-
-/* Applicant Status Badges */
-.applicant-status-badge {
-  display: inline-flex;
-  align-items: center;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
-  letter-spacing: 0.2px;
-}
-
-.applicant-status-badge.status-pending {
-  background: rgba(199, 137, 24, 0.12);
-  color: #c78918;
-  border: 1px solid rgba(199, 137, 24, 0.25);
-}
-
-.applicant-status-badge.status-accepted {
-  background: rgba(23, 107, 89, 0.12);
-  color: var(--green);
-  border: 1px solid rgba(23, 107, 89, 0.25);
-}
-
-/* Recruiter Action Buttons */
-.accept-applicant-btn {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 13px;
-  border-radius: 6px;
-  background: var(--green);
-  color: #ffffff;
-  border: none;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 2px 6px rgba(23, 107, 89, 0.2);
-  transition: all 0.2s ease;
-}
-
-.accept-applicant-btn:hover {
-  background: var(--green-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(23, 107, 89, 0.3);
-}
-
-.chat-applicant-btn {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 13px;
-  border-radius: 6px;
-  background: #2563eb;
-  color: #ffffff;
-  border: none;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.2);
-  transition: all 0.2s ease;
-}
-
-.chat-applicant-btn:hover {
-  background: #1d4ed8;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
-}
-
 /* Student Dashboard: Acceptance Enhancements */
 .student-accepted-pill {
   display: inline-flex;
@@ -7144,20 +6959,6 @@ textarea {
   border-color: #059669 !important;
 }
 
-.student-chat-action-btn {
-  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
-  color: #ffffff !important;
-  font-weight: 800 !important;
-  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25) !important;
-  transition: all 0.2s ease !important;
-}
-
-.student-chat-action-btn:hover {
-  background: linear-gradient(135deg, #1d4ed8, #1e40af) !important;
-  transform: translateY(-1px);
-  box-shadow: 0 5px 14px rgba(37, 99, 235, 0.35) !important;
-}
-
 .accepted-indicator-badge {
   display: inline-flex;
   align-items: center;
@@ -7191,41 +6992,7 @@ textarea {
   border-color: #10b981 !important;
 }
 
-/* Navbar Messages Button */
-.navbar-chat-btn {
-  display: inline-flex;
-  align-items: center;
-  padding: 7px 14px;
-  border-radius: 8px;
-  background: rgba(23, 107, 89, 0.08);
-  color: var(--green);
-  border: 1px solid var(--line);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  position: relative;
-  transition: all 0.2s ease;
-}
-
-.navbar-chat-btn:hover {
-  background: rgba(23, 107, 89, 0.16);
-  border-color: var(--green);
-}
-
-.navbar-chat-count {
-  margin-left: 6px;
-  background: var(--green);
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 999px;
-  line-height: 1;
-}
-
-/* ==========================================================================
-   Chat Modal & Window Styles
-   ========================================================================== */
+/* Modal Backdrop */
 .chat-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -7249,405 +7016,9 @@ textarea {
   }
 }
 
-.chat-modal-window {
-  width: 100%;
-  max-width: 440px;
-  height: 600px;
-  max-height: calc(100vh - 48px);
-  background: var(--card-bg, #ffffff);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.05);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  animation: slideUpChat 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes slideUpChat {
-  from {
-    opacity: 0;
-    transform: translateY(20px) scale(0.97);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* Chat Header */
-.chat-modal-header {
-  padding: 14px 18px;
-  background: var(--bg-alt, #faf9f6);
-  border-bottom: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.chat-header-info {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.chat-avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: var(--green);
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  position: relative;
-  flex-shrink: 0;
-}
-
-.online-indicator {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 10px;
-  height: 10px;
-  background: #10b981;
-  border: 2px solid #ffffff;
-  border-radius: 50%;
-}
-
-.chat-recipient-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.chat-recipient-title h3 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.chat-role-pill {
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 7px;
-  background: rgba(23, 107, 89, 0.1);
-  color: var(--green);
-  border-radius: 4px;
-  white-space: nowrap;
-}
-
-.chat-recipient-sub {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.chat-close-btn {
-  background: transparent;
-  border: none;
-  color: var(--muted);
-  padding: 6px;
-  border-radius: 8px;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  transition: all 0.15s ease;
-}
-
-.chat-close-btn:hover {
-  background: rgba(0, 0, 0, 0.06);
-  color: var(--ink);
-}
-
-/* Chat Threads Switcher Bar */
-.chat-threads-bar {
-  display: flex;
-  gap: 6px;
-  padding: 8px 14px;
-  background: var(--bg-alt, #faf9f6);
-  border-bottom: 1px solid var(--line);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.chat-threads-bar::-webkit-scrollbar {
-  display: none;
-}
-
-.chat-thread-pill {
-  display: inline-flex;
-  align-items: center;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--card-bg, #ffffff);
-  border: 1px solid var(--line);
-  color: var(--muted);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.15s ease;
-}
-
-.chat-thread-pill.active {
-  background: var(--green);
-  color: #ffffff;
-  border-color: var(--green);
-}
-
-/* Message Stream */
-.chat-message-stream {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  background: var(--card-bg, #ffffff);
-}
-
-.chat-loading-state,
-.chat-empty-state {
-  margin: auto;
-  text-align: center;
-  padding: 30px 16px;
-  color: var(--muted);
-}
-
-.chat-empty-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: rgba(23, 107, 89, 0.1);
-  color: var(--green);
-  display: grid;
-  place-items: center;
-  margin: 0 auto 12px;
-}
-
-.chat-empty-state h4 {
-  margin: 0 0 6px;
-  color: var(--ink);
-  font-size: 14px;
-}
-
-.chat-empty-state p {
-  margin: 0;
-  font-size: 12px;
-  max-width: 260px;
-  line-height: 1.4;
-}
-
-.chat-spinner {
-  display: inline-block;
-  width: 20px;
-  height: 20px;
-  border: 2px solid var(--line);
-  border-top-color: var(--green);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  margin-bottom: 8px;
-}
-
-/* Bubbles */
-.chat-bubble-row {
-  display: flex;
-  width: 100%;
-}
-
-.chat-bubble-row.own-message {
-  justify-content: flex-end;
-}
-
-.chat-bubble-row.other-message {
-  justify-content: flex-start;
-}
-
-.chat-bubble-container {
-  max-width: 82%;
-  padding: 10px 14px;
-  border-radius: 14px;
-  font-size: 13px;
-  line-height: 1.45;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-}
-
-.own-message .chat-bubble-container {
-  background: var(--green);
-  color: #ffffff;
-  border-bottom-right-radius: 3px;
-}
-
-.other-message .chat-bubble-container {
-  background: var(--bg-alt, #f3f4f6);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-bottom-left-radius: 3px;
-}
-
-.chat-bubble-author {
-  font-size: 10px;
-  font-weight: 700;
-  margin-bottom: 3px;
-  opacity: 0.85;
-}
-
-.chat-bubble-text {
-  word-break: break-word;
-}
-
-.chat-bubble-time {
-  margin-top: 4px;
-  font-size: 10px;
-  opacity: 0.75;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-/* Composer */
-.chat-input-composer {
-  padding: 12px 14px;
-  background: var(--card-bg, #ffffff);
-  border-top: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.chat-text-input {
-  flex: 1;
-  padding: 9px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--bg-alt, #faf9f6);
-  color: var(--ink);
-  font-size: 13px;
-  outline: none;
-  transition: border-color 0.2s ease;
-}
-
-.chat-text-input:focus {
-  border-color: var(--green);
-  background: var(--card-bg, #ffffff);
-}
-
-.chat-send-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--green);
-  color: #ffffff;
-  border: none;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: all 0.2s ease;
-}
-
-.chat-send-btn:hover:not(:disabled) {
-  background: var(--green-hover);
-  transform: scale(1.05);
-}
-
-.chat-send-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-/* ==========================================================================
-   Dark Theme Variations for Chat System
-   ========================================================================== */
-.dark-theme .chat-modal-window {
-  background: #141b18;
-  border-color: #273832;
-  box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.6);
-}
-
-.dark-theme .chat-modal-header,
-.dark-theme .chat-threads-bar {
-  background: #0e1412;
-  border-color: #273832;
-}
-
-.dark-theme .chat-message-stream,
-.dark-theme .chat-input-composer {
-  background: #141b18;
-  border-color: #273832;
-}
-
-.dark-theme .other-message .chat-bubble-container {
-  background: #1d2723;
-  color: #e2e8f0;
-  border-color: #273832;
-}
-
-.dark-theme .chat-thread-pill {
-  background: #1a2420;
-  border-color: #273832;
-  color: #cbd5e1;
-}
-
-.dark-theme .chat-thread-pill.active {
-  background: var(--green);
-  color: #ffffff;
-  border-color: var(--green);
-}
-
-.dark-theme .chat-text-input {
-  background: #0e1412;
-  border-color: #273832;
-  color: #f1f5f9;
-}
-
-.dark-theme .chat-close-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.dark-theme .navbar-chat-btn {
-  background: rgba(30, 168, 140, 0.12);
-  border-color: #273832;
-  color: #2dd4bf;
-}
-
-.dark-theme .navbar-chat-btn:hover {
-  background: rgba(30, 168, 140, 0.22);
-}
-
-.dark-theme .applicant-status-badge.status-pending {
-  background: rgba(234, 179, 8, 0.15);
-  color: #facc15;
-  border-color: rgba(234, 179, 8, 0.3);
-}
-
-.dark-theme .applicant-status-badge.status-accepted {
-  background: rgba(30, 168, 140, 0.15);
-  color: #2dd4bf;
-  border-color: rgba(30, 168, 140, 0.3);
-}
-
 @media (max-width: 520px) {
   .chat-modal-backdrop {
     padding: 0;
-  }
-
-  .chat-modal-window {
-    max-width: 100%;
-    height: 100%;
-    max-height: 100%;
-    border-radius: 0;
   }
 }
 
@@ -7688,40 +7059,6 @@ textarea {
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.1px;
-}
-
-.recruiter-sidebar-company {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 4px 16px;
-  padding: 11px 10px;
-  border-radius: 10px;
-  background: var(--light-green);
-}
-
-.recruiter-sidebar-company-mark {
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
-  background: var(--green);
-  color: #fff;
-  font: 800 14px "DM Sans", sans-serif;
-}
-
-.recruiter-sidebar-company strong {
-  display: block;
-  color: var(--ink);
-  font-size: 12px;
-  line-height: 1.2;
-}
-
-.recruiter-sidebar-company small {
-  color: var(--muted);
-  font-size: 10px;
 }
 
 .recruiter-sidebar nav {
@@ -7819,65 +7156,6 @@ textarea {
   box-shadow: 0 6px 20px rgba(33, 65, 53, .04);
 }
 
-.recruiter-overview-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-
-.recruiter-overview-card {
-  padding: 22px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-  cursor: pointer;
-  transition: transform .2s ease, box-shadow .2s ease;
-  color: var(--green);
-}
-
-.recruiter-overview-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 24px rgba(23, 107, 89, .1);
-}
-
-.recruiter-overview-card strong {
-  font: 700 32px/1 "Playfair Display", Georgia, serif;
-  color: var(--ink);
-}
-
-.recruiter-overview-card span {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.recruiter-overview-card.accent {
-  background: linear-gradient(135deg, #0c4f46, #176d5a);
-  border-color: transparent;
-  color: var(--accent-gold);
-}
-
-.recruiter-overview-card.accent strong {
-  color: #fff;
-}
-
-.recruiter-overview-card.accent span {
-  color: #d4e8e0;
-}
-
-.recruiter-overview-card.success {
-  background: #f0faf5;
-  border-color: #b3deca;
-  color: #1a7058;
-}
-
-.recruiter-overview-card.success strong {
-  color: #156048;
-}
-
 .recruiter-applicants-list {
   display: grid;
   gap: 12px;
@@ -7958,10 +7236,6 @@ textarea {
   box-shadow: none;
 }
 
-.dark-theme .recruiter-sidebar-company {
-  background: #1a382e;
-}
-
 .dark-theme .recruiter-sidebar nav button:hover {
   color: #9be2c8;
   background: #1a382e;
@@ -7976,83 +7250,6 @@ textarea {
 .dark-theme .recruiter-applicant-row {
   background: #161b22;
   border-color: #2d333b;
-}
-
-.dark-theme .recruiter-overview-card {
-  background: #1c2128;
-  border-color: #2d333b;
-}
-
-.dark-theme .recruiter-overview-card strong {
-  color: #e6edf3;
-}
-
-.dark-theme .recruiter-overview-card.success {
-  background: #1a2e27;
-  border-color: #2b4d3c;
-}
-
-.dark-theme .recruiter-overview-card.success strong {
-  color: #6dcdaa;
-}
-
-/* Recruiter sidebar post nudge */
-.recruiter-sidebar-post-nudge {
-  width: 100%;
-  margin: 12px 0 0;
-  padding: 11px 12px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid #b7d8c8;
-  border-radius: 10px;
-  color: var(--green);
-  background: var(--light-green);
-  cursor: pointer;
-  text-align: left;
-  transition: all 0.2s ease;
-}
-
-.recruiter-sidebar-post-nudge:hover {
-  background: #d4ebd9;
-  border-color: var(--green);
-  transform: translateY(-1px);
-}
-
-.recruiter-sidebar-post-nudge span {
-  display: grid;
-  gap: 2px;
-}
-
-.recruiter-sidebar-post-nudge strong {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--ink);
-}
-
-.recruiter-sidebar-post-nudge small {
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: 600;
-}
-
-.dark-theme .recruiter-sidebar-post-nudge {
-  background: #183328;
-  border-color: #275240;
-  color: #5edbb3;
-}
-
-.dark-theme .recruiter-sidebar-post-nudge:hover {
-  background: #1f4234;
-  border-color: #3aa882;
-}
-
-.dark-theme .recruiter-sidebar-post-nudge strong {
-  color: #e6edf3;
-}
-
-.dark-theme .recruiter-sidebar-post-nudge small {
-  color: #8b949e;
 }
 
 /* Responsive adjustments for recruiter workspace two-column layout */
@@ -8108,10 +7305,6 @@ textarea {
     display: none;
   }
 
-  .recruiter-sidebar-post-nudge {
-    display: none;
-  }
-
   .recruiter-workspace-main {
     padding-top: 28px;
   }
@@ -8120,28 +7313,6 @@ textarea {
 /* ============================================================
    Reject Application & Status Styling
    ============================================================ */
-.reject-applicant-btn {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 13px;
-  border-radius: 6px;
-  background: #fdf2f2;
-  color: #c8413b;
-  border: 1px solid #f8b4b1;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 1px 3px rgba(200, 65, 59, 0.1);
-  transition: all 0.2s ease;
-}
-
-.reject-applicant-btn:hover {
-  background: #c8413b;
-  color: #ffffff;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(200, 65, 59, 0.25);
-}
-
 .recruiter-reject-btn {
   display: inline-flex;
   align-items: center;
@@ -8159,12 +7330,6 @@ textarea {
 .recruiter-reject-btn:hover {
   background: #c8413b;
   color: #ffffff;
-}
-
-.applicant-status-badge.status-rejected {
-  background: rgba(200, 65, 59, 0.12);
-  color: #c8413b;
-  border: 1px solid rgba(200, 65, 59, 0.25);
 }
 
 /* Student Dashboard Rejected States */
@@ -8736,8 +7901,7 @@ body {
     display: none !important;
   }
 
-  .recruiter-sidebar-label,
-  .recruiter-sidebar-post-nudge {
+  .recruiter-sidebar-label {
     display: none !important;
   }
 
@@ -8775,12 +7939,6 @@ body {
   .dashboard-main {
     width: 100% !important;
     padding: 20px 0 60px !important;
-  }
-
-  /* Overview cards in recruiter dashboard */
-  .recruiter-overview-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 12px !important;
   }
 
   /* Two-column dashboard grids stack cleanly */
@@ -8975,24 +8133,6 @@ body {
     border-top: 1px dashed var(--line) !important;
   }
 
-  .applicant-card {
-    padding: 14px !important;
-  }
-
-  .applicant-actions {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 6px !important;
-    margin-top: 10px !important;
-  }
-
-  .applicant-actions button,
-  .applicant-actions a {
-    width: 100% !important;
-    justify-content: center !important;
-    text-align: center !important;
-  }
-
   /* Application rows */
   .application-row {
     grid-template-columns: 8px 1fr !important;
@@ -9080,10 +8220,6 @@ body {
   .student-hero h1,
   .dashboard-intro h1 {
     font-size: 24px !important;
-  }
-
-  .recruiter-overview-grid {
-    grid-template-columns: 1fr !important;
   }
 
   .student-job-card,
