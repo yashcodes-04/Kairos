@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import Navbar from '../components/Navbar';
 import RecruiterSidebar from '../components/RecruiterSidebar';
 import JobCardRecruiter from '../components/JobCardRecruiter';
@@ -7,11 +7,14 @@ import AboutUsSection from '../components/AboutUsSection';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { isValidEmailAddress, sendAcceptanceEmail, sendRejectionEmail } from '../services/emailService';
+import { paginateItems, RECRUITER_JOBS_PER_PAGE } from '../utils/pagination';
 import { useNotifications } from '../context/NotificationContext';
-import { AlertTriangle, PlusCircle, Filter, ArrowRight, RefreshCw, Users, CheckCircle2, XCircle } from 'lucide-react';
+import { AlertTriangle, PlusCircle, Filter, ArrowRight, RefreshCw, CheckCircle2, XCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { changeJobStatus, createJob, deleteJob, loadRecruiterJobs } from '../store/jobsSlice';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
+
+const ApplicantsSection = lazy(() => import('../components/ApplicantsSection'));
 
 export default function RecruiterDashboard() {
   const { user, login } = useAuth();
@@ -23,6 +26,7 @@ export default function RecruiterDashboard() {
   const [applications, setApplications] = useState([]);
   const [aboutUs, setAboutUs] = useState(null);
   const [activeOnly, setActiveOnly] = useState(false);
+  const [listingsPage, setListingsPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [postingLoading, setPostingLoading] = useState(false);
   const [pendingDecision, setPendingDecision] = useState(null); // { type: 'accept' | 'reject', applicant }
@@ -36,6 +40,8 @@ export default function RecruiterDashboard() {
     ? 'about'
     : (searchParams.get('tab') || searchParams.get('page') || routeLocation.state?.activePage || 'listings');
   const [activePage, setActivePage] = useState(initialTab);
+
+  const selectedJobId = searchParams.get('jobId') || routeLocation.state?.selectedJobId || null;
 
   useEffect(() => {
     if (aboutUs && !aboutUs.submitted) {
@@ -56,6 +62,12 @@ export default function RecruiterDashboard() {
     }
     setActivePage(page);
     setSearchParams(page === 'listings' ? {} : { tab: page });
+  };
+
+  const handleSelectJob = (job) => {
+    if (!aboutSubmitted) return;
+    setActivePage('applicants');
+    setSearchParams({ tab: 'applicants', jobId: String(job.id) });
   };
 
   // Form State
@@ -212,11 +224,11 @@ export default function RecruiterDashboard() {
         body:
           nextStatus === 'Accepted'
             ? (companyName
-                ? `Your application for ${jobTitle} at ${companyName} was accepted.`
-                : `Your application for ${jobTitle} was accepted.`)
+              ? `Your application for ${jobTitle} at ${companyName} was accepted.`
+              : `Your application for ${jobTitle} was accepted.`)
             : (companyName
-                ? `Your application for ${jobTitle} at ${companyName} was not accepted.`
-                : `Your application for ${jobTitle} was not accepted.`),
+              ? `Your application for ${jobTitle} at ${companyName} was not accepted.`
+              : `Your application for ${jobTitle} was not accepted.`),
         type: 'application',
         recipient: { role: 'Student', id: studentId },
       });
@@ -332,6 +344,7 @@ export default function RecruiterDashboard() {
       setIsJobError(false);
 
       setTitle(''); setWorkType(''); setLocation(''); setHours(''); setPay(''); setVacancies(1); setDescription('');
+      setListingsPage(1);
       await loadData();
       setActivePage('listings');
     } catch (err) {
@@ -365,7 +378,10 @@ export default function RecruiterDashboard() {
     try {
       await dispatch(deleteJob({ jobId, recruiterId: user.id })).unwrap();
       await dispatch(loadRecruiterJobs(user.id)).unwrap();
-      setApplications((prev) => prev.filter((a) => a.job_id !== jobId));
+      setApplications((prev) => prev.filter((a) => Number(a.job_id) !== Number(jobId)));
+      if (selectedJobId && Number(selectedJobId) === Number(jobId)) {
+        setSearchParams({ tab: 'listings' });
+      }
     } catch (err) {
       console.error('Error deleting job:', err);
       loadData();
@@ -376,10 +392,27 @@ export default function RecruiterDashboard() {
     return jobs.filter((job) => !activeOnly || job.status === 'Active');
   }, [jobs, activeOnly]);
 
+  const paginatedJobs = useMemo(
+    () => paginateItems(visibleJobs, listingsPage, RECRUITER_JOBS_PER_PAGE),
+    [visibleJobs, listingsPage]
+  );
+
   const activeCount = useMemo(() => jobs.filter((job) => job.status === 'Active').length, [jobs]);
   const pendingApplicants = useMemo(
     () => applications.filter((a) => a.status !== 'Accepted' && a.status !== 'Rejected').length,
     [applications]
+  );
+  const selectedJob = useMemo(
+    () => (selectedJobId ? jobs.find((j) => Number(j.id) === Number(selectedJobId)) || null : null),
+    [jobs, selectedJobId]
+  );
+  const displayedApplications = useMemo(
+    () => (selectedJobId ? applications.filter((a) => Number(a.job_id) === Number(selectedJobId)) : applications),
+    [applications, selectedJobId]
+  );
+  const displayedPendingApplicants = useMemo(
+    () => displayedApplications.filter((a) => a.status !== 'Accepted' && a.status !== 'Rejected').length,
+    [displayedApplications]
   );
   const recruitedWorkers = useMemo(
     () => applications.filter((a) => a.status === 'Accepted'),
@@ -522,7 +555,10 @@ export default function RecruiterDashboard() {
               id="showActiveJobs"
               className={`text-action${activeOnly ? ' selected' : ''}`}
               type="button"
-              onClick={() => setActiveOnly(!activeOnly)}
+              onClick={() => {
+                setActiveOnly((prev) => !prev);
+                setListingsPage(1);
+              }}
             >
               <Filter size={13} style={{ marginRight: '4px', verticalAlign: 'middle' }} />
               {activeOnly ? 'Show all jobs' : 'Active only'}
@@ -543,21 +579,61 @@ export default function RecruiterDashboard() {
               <p>Fill in the form on the left to publish a flexible role for students.</p>
             </div>
           ) : (
-            <div id="jobsList" className="jobs-list">
-              {visibleJobs.map((job) => (
-                <JobCardRecruiter
-                  key={job.id}
-                  job={job}
-                  applications={applications}
-                  onToggleStatus={handleToggleStatus}
-                  onDeleteJob={handleDeleteJob}
-                  onAcceptApplicant={handleAcceptApplicant}
-                  onRejectApplicant={handleRejectApplicant}
-                  acceptingId={processingInfo.type === 'accept' ? processingInfo.id : null}
-                  rejectingId={processingInfo.type === 'reject' ? processingInfo.id : null}
-                />
-              ))}
-            </div>
+            <>
+              {paginatedJobs.totalPages > 1 && (
+                <nav className="jobs-pagination" aria-label="Posted jobs pagination">
+                  <span className="jobs-pagination-summary">
+                    Showing {paginatedJobs.startItem}–{paginatedJobs.endItem} of {paginatedJobs.totalItems} jobs
+                  </span>
+                  <div className="jobs-pagination-controls">
+                    <button
+                      type="button"
+                      className="jobs-page-btn"
+                      onClick={() => setListingsPage(paginatedJobs.currentPage - 1)}
+                      disabled={paginatedJobs.currentPage <= 1}
+                      aria-label="Previous page"
+                    >
+                      <ChevronLeft size={14} /> Prev
+                    </button>
+
+                    {Array.from({ length: paginatedJobs.totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                      <button
+                        key={pageNum}
+                        type="button"
+                        className={`jobs-page-num${paginatedJobs.currentPage === pageNum ? ' active' : ''}`}
+                        onClick={() => setListingsPage(pageNum)}
+                        aria-current={paginatedJobs.currentPage === pageNum ? 'page' : undefined}
+                      >
+                        {pageNum}
+                      </button>
+                    ))}
+
+                    <button
+                      type="button"
+                      className="jobs-page-btn"
+                      onClick={() => setListingsPage(paginatedJobs.currentPage + 1)}
+                      disabled={paginatedJobs.currentPage >= paginatedJobs.totalPages}
+                      aria-label="Next page"
+                    >
+                      Next <ChevronRight size={14} />
+                    </button>
+                  </div>
+                </nav>
+              )}
+
+              <div id="jobsList" className="jobs-list">
+                {paginatedJobs.items.map((job) => (
+                  <JobCardRecruiter
+                    key={job.id}
+                    job={job}
+                    applications={applications}
+                    onToggleStatus={handleToggleStatus}
+                    onDeleteJob={handleDeleteJob}
+                    onSelectJob={handleSelectJob}
+                  />
+                ))}
+              </div>
+            </>
           )}
         </section>
       </section>
@@ -565,87 +641,31 @@ export default function RecruiterDashboard() {
   );
 
   const ApplicantsView = (
-    <main className="recruiter-workspace-main">
-      <section className="recruiter-page-hero">
-        <div>
-          <p className="small-heading">CANDIDATE PIPELINE</p>
-          <h1>Applicants</h1>
-          <p>Review students who applied to your roles and accept the best fits.</p>
-        </div>
-        <div className="recruiter-hero-stat">
-          <strong>{pendingApplicants}</strong>
-          <span>pending review</span>
-        </div>
-      </section>
-
-      <section className="jobs-panel recruiter-standalone-card" style={{ padding: '24px' }}>
-        {loading ? (
-          <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--muted)' }}>
+    <Suspense
+      fallback={
+        <main className="recruiter-workspace-main">
+          <section className="jobs-panel recruiter-standalone-card" style={{ padding: '40px 24px', textAlign: 'center', color: 'var(--muted)' }}>
             <RefreshCw size={22} className="spin-icon" style={{ marginBottom: '10px' }} />
-            <p>Loading applicants...</p>
-          </div>
-        ) : applications.length === 0 ? (
-          <div className="empty-jobs">
-            <span><Users size={24} /></span>
-            <h3>No applicants yet</h3>
-            <p>Once students apply to your jobs, they will appear here.</p>
-          </div>
-        ) : (
-          <div className="recruiter-applicants-list">
-            {applications.map((app) => (
-              <div key={app.application_id} className="recruiter-applicant-row">
-                <div className="recruiter-applicant-avatar">
-                  {(app.student_name || 'S')[0].toUpperCase()}
-                </div>
-                <div className="recruiter-applicant-info">
-                  <strong>{app.student_name || 'Unknown student'}</strong>
-                  <span>{app.job_title}</span>
-                  <small>{app.student_college || app.student_email || ''}</small>
-                </div>
-                <div className="recruiter-applicant-actions">
-                  <Link to={`/students/${app.student_id}`} state={{ from: '/recruiter?tab=applicants', fromName: 'Applicants', activePage: 'applicants' }} className="view-applicant-portfolio">View portfolio</Link>
-                  <span className={`application-status-badge ${(app.status || 'applied').toLowerCase()}`}>
-                    {app.status || 'Applied'}
-                  </span>
-                  {app.status !== 'Accepted' && app.status !== 'Rejected' && (
-                    <>
-                      {(() => {
-                        const targetJob = jobs.find((j) => Number(j.id) === Number(app.job_id));
-                        const isNoVacancies = targetJob && Number(targetJob.vacancies) <= 0;
-                        const isAccepting = processingInfo.type === 'accept' && processingInfo.id === app.application_id;
-                        const isRejecting = processingInfo.type === 'reject' && processingInfo.id === app.application_id;
-                        return (
-                          <button
-                            type="button"
-                            className="recruiter-accept-btn"
-                            onClick={() => handleAcceptApplicant(app.application_id)}
-                            disabled={isNoVacancies || isAccepting || isRejecting}
-                            style={isNoVacancies || isAccepting ? { opacity: 0.5, cursor: 'not-allowed' } : {}}
-                            title={isNoVacancies ? 'All vacancies filled' : 'Accept applicant'}
-                          >
-                            <CheckCircle2 size={13} /> {isAccepting ? 'Accepting...' : 'Accept'}
-                          </button>
-                        );
-                      })()}
-                      <button
-                        type="button"
-                        className="recruiter-reject-btn"
-                        onClick={() => handleRejectApplicant(app.application_id)}
-                        disabled={processingInfo.id === app.application_id}
-                        style={processingInfo.id === app.application_id ? { opacity: 0.6, cursor: 'not-allowed' } : undefined}
-                        title="Reject applicant"
-                      >
-                        <XCircle size={13} /> {processingInfo.type === 'reject' && processingInfo.id === app.application_id ? 'Rejecting...' : 'Reject'}
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-    </main>
+            <p>Loading applicants section...</p>
+          </section>
+        </main>
+      }
+    >
+      <ApplicantsSection
+        key={selectedJobId || 'all'}
+        applications={displayedApplications}
+        jobs={jobs}
+        selectedJob={selectedJob}
+        selectedJobId={selectedJobId}
+        pendingCount={displayedPendingApplicants}
+        loading={loading}
+        processingInfo={processingInfo}
+        onBackToListings={() => handlePageChange('listings')}
+        onShowAllApplicants={() => setSearchParams({ tab: 'applicants' })}
+        onAcceptApplicant={handleAcceptApplicant}
+        onRejectApplicant={handleRejectApplicant}
+      />
+    </Suspense>
   );
 
   const aboutView = (
