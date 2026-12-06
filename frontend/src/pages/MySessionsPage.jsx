@@ -30,6 +30,7 @@ export default function MySessionsPage({ user }) {
   const [linkUrl, setLinkUrl] = useState('');
   const [linkSaving, setLinkSaving] = useState(false);
   const [linkError, setLinkError] = useState('');
+  const [learnersModalSession, setLearnersModalSession] = useState(null);
 
   const load = async () => {
     try {
@@ -57,7 +58,7 @@ export default function MySessionsPage({ user }) {
     try {
       await dispatch(updateSkillSession({ sessionId: selected.id, studentId: user.id, updates: form })).unwrap();
       setSelected(null);
-      setMessage('Session updated.');
+      addNotification({ title: 'Session updated', body: `${form.title} has been updated.`, type: 'session' });
     } catch (error) {
       setMessage(error.message || 'Could not update the session.');
     } finally {
@@ -85,7 +86,9 @@ export default function MySessionsPage({ user }) {
       await dispatch(deleteSkillSession({ sessionId: session.id, studentId: user.id })).unwrap();
       if (selected?.id === session.id) setSelected(null);
       if (linkModalSession?.id === session.id) setLinkModalSession(null);
-      setMessage('Session deleted.');
+      if (learnersModalSession?.id === session.id) setLearnersModalSession(null);
+      setMessage('');
+      addNotification({ title: 'Session deleted', body: `${session.title} has been deleted.`, type: 'session' });
     } catch (error) {
       setMessage(error.message);
     }
@@ -139,7 +142,12 @@ export default function MySessionsPage({ user }) {
         });
 
       window.dispatchEvent(new Event('kairos_sessions_updated'));
-      setMessage(`Meeting link published and pushed to ${sessionAttendees.length} booked learner${sessionAttendees.length === 1 ? '' : 's'}.`);
+      setMessage('');
+      addNotification({
+        title: 'Meeting link published',
+        body: `Meeting link pushed to ${sessionAttendees.length} booked learner${sessionAttendees.length === 1 ? '' : 's'}.`,
+        type: 'session',
+      });
       setLinkModalSession(null);
     } catch (err) {
       setLinkError(err.message || 'Could not publish meeting link.');
@@ -209,47 +217,48 @@ export default function MySessionsPage({ user }) {
                     ) : (
                       <div className="session-pending-link-indicator">
                         <Link2 size={13} />
-                        <span>No link provided yet (booked learners see: "Link will be given to you soon.")</span>
-                      </div>
-                    )}
-
-                    {sessionLearners.length > 0 && (
-                      <div className="session-attendee-list">
-                        <strong>
-                          <UsersRound size={14} /> Booked learners ({sessionLearners.length})
-                        </strong>
-                        {sessionLearners.map((attendee) => (
-                          <Link
-                            key={attendee.bookingId}
-                            to={`/students/${attendee.studentId}`}
-                            state={{ from: '/student?tab=my-sessions', fromName: 'My sessions', activePage: 'my-sessions' }}
-                          >
-                            <span>{attendee.name}</span>
-                            <small>{attendee.course} · {attendee.college}</small>
-                            <b>View portfolio</b>
-                          </Link>
-                        ))}
+                        <span>No link is provided yet</span>
                       </div>
                     )}
                   </div>
 
                   <div className="my-session-actions">
-                    <button
-                      type="button"
-                      className="provide-link-button"
-                      onClick={() => openProvideLink(session)}
-                      title="Provide meeting link to booked students"
-                    >
-                      <Video size={14} /> {hasLink ? 'Update link' : 'Provide link'}
-                    </button>
-                    <button type="button" onClick={() => setSelected(session)}>
-                      <Edit3 size={15} /> Edit
-                    </button>
-                    <button type="button" className="delete-session-button" onClick={() => removeSession(session)}>
-                      <Trash2 size={15} /> Delete
-                    </button>
-                  </div>
-                </article>
+                      <button
+                        type="button"
+                        className="view-learners-button"
+                        onClick={() => setLearnersModalSession(session)}
+                        title="View all booked learners"
+                      >
+                        <UsersRound size={14} /> Learners ({sessionLearners.length})
+                      </button>
+                      <button
+                        type="button"
+                        className="provide-link-button"
+                        onClick={() => openProvideLink(session)}
+                        title="Provide meeting link to booked students"
+                      >
+                        <Video size={14} /> {hasLink ? 'Update link' : 'Provide link'}
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-action-button"
+                        onClick={() => setSelected(session)}
+                        title="Edit session"
+                        aria-label="Edit session"
+                      >
+                        <Edit3 size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-action-button delete-session-button"
+                        onClick={() => removeSession(session)}
+                        title="Delete session"
+                        aria-label="Delete session"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  </article>
               );
             })}
           </div>
@@ -335,6 +344,65 @@ export default function MySessionsPage({ user }) {
           </div>
         </div>
       )}
+
+      {/* Booked Learners Modal */}
+      {learnersModalSession && (() => {
+        const modalLearners = attendees[learnersModalSession.id] || [];
+        return (
+          <div className="create-session-modal-overlay" onClick={() => setLearnersModalSession(null)}>
+            <section
+              className="learners-modal-card"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="bookedLearnersTitle"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="create-session-modal-header">
+                <div>
+                  <p className="small-heading">BOOKED LEARNERS ({modalLearners.length})</p>
+                  <h2 id="bookedLearnersTitle">{learnersModalSession.title}</h2>
+                </div>
+                <button
+                  type="button"
+                  className="close-modal-btn"
+                  onClick={() => setLearnersModalSession(null)}
+                  aria-label="Close"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {modalLearners.length === 0 ? (
+                <div className="learners-modal-empty">
+                  <UsersRound size={26} />
+                  <p>No students have booked this session yet.</p>
+                </div>
+              ) : (
+                <div className="learners-modal-list">
+                  {modalLearners.map((attendee) => (
+                    <Link
+                      key={attendee.bookingId}
+                      to={`/students/${attendee.studentId}`}
+                      state={{ from: '/student?tab=my-sessions', fromName: 'My sessions', activePage: 'my-sessions' }}
+                      className="learners-modal-item"
+                      onClick={() => setLearnersModalSession(null)}
+                    >
+                      <div className="learner-avatar">
+                        {attendee.name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}
+                      </div>
+                      <div className="learner-info">
+                        <strong>{attendee.name}</strong>
+                        <small>{[attendee.course, attendee.college].filter(Boolean).join(' · ') || 'Kairos Student'}</small>
+                      </div>
+                      <span className="learner-portfolio-link">View portfolio →</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        );
+      })()}
     </main>
   );
 }
