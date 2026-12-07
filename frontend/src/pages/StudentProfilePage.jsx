@@ -12,6 +12,7 @@ export default function StudentProfilePage({ ownProfile = false }) {
   const location = useLocation();
   const targetId = ownProfile ? user.id : studentId;
   const [profile, setProfile] = useState(null);
+  const [avatarUrl, setAvatarUrl] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -58,6 +59,16 @@ export default function StudentProfilePage({ ownProfile = false }) {
     setLoading(true); setError('');
     api.getStudentPortfolio(targetId).then(setProfile).catch((requestError) => setError(requestError.message || 'Could not load this portfolio.')).finally(() => setLoading(false));
   }, [targetId]);
+
+  useEffect(() => {
+    if (!profile?.profileImage) {
+      setAvatarUrl('');
+      return undefined;
+    }
+    const url = URL.createObjectURL(profile.profileImage);
+    setAvatarUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [profile?.profileImage]);
   const downloadResume = () => {
     if (!profile?.resumeFile) return;
     const url = URL.createObjectURL(profile.resumeFile);
@@ -108,7 +119,9 @@ export default function StudentProfilePage({ ownProfile = false }) {
             </button>
 
             <section className="profile-hero">
-              <div className="profile-avatar">{initials}</div>
+              <div className="profile-avatar">
+                {avatarUrl ? <img src={avatarUrl} alt={`${studentName} profile`} /> : initials}
+              </div>
               <div className="profile-hero-copy">
                 <p className="small-heading">STUDENT PORTFOLIO</p>
                 <h1>{studentName}</h1>

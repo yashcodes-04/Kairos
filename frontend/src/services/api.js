@@ -1,5 +1,6 @@
 // In-Memory Mock Service for Kairos (State-driven for React evaluations)
 import { isStrongPassword, PASSWORD_REQUIREMENT_MESSAGE } from './passwordRules.js';
+import { clearPortfolioStorage, getPortfolioRecord, savePortfolioRecord } from '../utils/portfolioDb.js';
 
 const INITIAL_STUDENTS = [
   { id: 1, full_name: 'Rahul Sharma', email: 'rahul@example.com', password: 'password123', college: 'Chitkara University, Punjab Campus', course: 'BCA', availability: 'Weekdays', bio: 'Frontend-focused BCA student who enjoys turning ideas into useful, accessible interfaces. Currently building experience through part-time roles and peer learning.', skills: ['React', 'JavaScript', 'CSS', 'Figma', 'Git'], resume_label: 'Rahul_Sharma_Resume.pdf', projects: [{ title: 'Campus event finder', stack: 'React · REST API', description: 'A responsive student event discovery app with search and category filters.', repoUrl: 'https://github.com/', liveUrl: '' }, { title: 'Cafe ordering interface', stack: 'HTML · CSS · JavaScript', description: 'A mobile-first ordering flow designed for quick counter pickups.', repoUrl: '', liveUrl: '' }] },
@@ -295,7 +296,6 @@ let applications = loadStoredApplications();
 let savedJobs = [];
 let skillSessions = loadStoredSessions();
 let sessionBookings = loadStoredBookings();
-const uploadedResumes = new Map();
 
 const asyncWrap = (fn) =>
   new Promise((resolve, reject) => {
@@ -550,7 +550,7 @@ const mockApi = {
     }),
 
   getStudentPortfolio: async (studentId) =>
-    asyncWrap(() => {
+    asyncWrap(async () => {
       students = loadStoredStudents();
       let student = students.find((item) => Number(item.id) === Number(studentId));
       if (!student) {
@@ -599,6 +599,7 @@ const mockApi = {
           course: '',
         };
       }
+      const storedPortfolio = await getPortfolioRecord(student.id).catch(() => null);
       return {
         id: student.id,
         name: student.full_name || 'Student',
@@ -606,37 +607,50 @@ const mockApi = {
         college: student.college || '',
         course: student.course || '',
         availability: student.availability || '',
-        bio: student.bio || '',
-        skills: Array.isArray(student.skills) ? student.skills : [],
-        resumeLabel: student.resume_label || '',
-        projects: Array.isArray(student.projects) ? student.projects : [],
-        resumeFile: uploadedResumes.get(Number(student.id)) || null,
+        bio: storedPortfolio?.bio ?? (student.bio || ''),
+        skills: Array.isArray(storedPortfolio?.skills) ? storedPortfolio.skills : (Array.isArray(student.skills) ? student.skills : []),
+        resumeLabel: storedPortfolio?.resumeLabel ?? (student.resume_label || ''),
+        projects: Array.isArray(storedPortfolio?.projects) ? storedPortfolio.projects : (Array.isArray(student.projects) ? student.projects : []),
+        resumeFile: storedPortfolio?.resumeFile || null,
+        profileImage: storedPortfolio?.profileImage || null,
       };
     }),
 
   updateStudentPortfolio: async (studentId, portfolio) =>
-    asyncWrap(() => {
+    asyncWrap(async () => {
       students = loadStoredStudents();
       const student = students.find((item) => Number(item.id) === Number(studentId));
       if (!student) throw new Error('Student profile not found.');
-      student.bio = portfolio.bio.trim();
+      const cleanBio = portfolio.bio.trim();
+      const cleanResumeLabel = portfolio.resumeLabel.trim();
+      student.bio = cleanBio;
       student.skills = portfolio.skills;
-      student.resume_label = portfolio.resumeLabel.trim();
+      student.resume_label = cleanResumeLabel;
       student.projects = portfolio.projects;
       saveStoredStudents(students);
+      await savePortfolioRecord(student.id, {
+        bio: cleanBio,
+        skills: portfolio.skills,
+        resumeLabel: cleanResumeLabel,
+        projects: portfolio.projects,
+        ...(portfolio.profileImage !== undefined ? { profileImage: portfolio.profileImage } : {}),
+      });
       return { success: true };
     }),
 
   uploadStudentResume: async (studentId, file) =>
-    asyncWrap(() => {
+    asyncWrap(async () => {
       if (!file) throw new Error('Choose a resume file first.');
       if (file.size > 5 * 1024 * 1024) throw new Error('Resume must be 5 MB or smaller.');
       students = loadStoredStudents();
       const student = students.find((item) => Number(item.id) === Number(studentId));
       if (!student) throw new Error('Student profile not found.');
-      uploadedResumes.set(Number(studentId), file);
       student.resume_label = file.name;
       saveStoredStudents(students);
+      await savePortfolioRecord(student.id, {
+        resumeFile: file,
+        resumeLabel: file.name,
+      });
       return { name: file.name };
     }),
 
@@ -1303,6 +1317,7 @@ const mockApi = {
     saveStoredApplications(applications);
     saveStoredSessions(skillSessions);
     saveStoredBookings(sessionBookings);
+    clearPortfolioStorage().catch(() => {});
   },
 };
 
