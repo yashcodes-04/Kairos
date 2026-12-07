@@ -35,10 +35,13 @@ export default function RecruiterDashboard() {
   const decisionInFlightRef = useRef(new Set());
   const [jobMessage, setJobMessage] = useState('');
   const [isJobError, setIsJobError] = useState(false);
+  const normalizeTab = (tab) => (
+    ['listings', 'applicants', 'workers', 'about'].includes(tab) ? tab : 'listings'
+  );
   const aboutSubmitted = aboutUs ? Boolean(aboutUs.submitted) : user?.aboutSubmitted !== false;
   const initialTab = user?.aboutSubmitted === false
     ? 'about'
-    : (searchParams.get('tab') || searchParams.get('page') || routeLocation.state?.activePage || 'listings');
+    : normalizeTab(searchParams.get('tab') || routeLocation.state?.activePage);
   const [activePage, setActivePage] = useState(initialTab);
 
   const selectedJobId = searchParams.get('jobId') || routeLocation.state?.selectedJobId || null;
@@ -48,7 +51,8 @@ export default function RecruiterDashboard() {
       if (activePage !== 'about') setActivePage('about');
       return;
     }
-    const pageFromUrl = searchParams.get('tab') || searchParams.get('page') || routeLocation.state?.activePage;
+    const rawPage = searchParams.get('tab') || routeLocation.state?.activePage;
+    const pageFromUrl = rawPage ? normalizeTab(rawPage) : null;
     if (pageFromUrl && pageFromUrl !== activePage) {
       setActivePage(pageFromUrl);
     }
@@ -679,8 +683,6 @@ export default function RecruiterDashboard() {
 
   const pageMap = {
     listings: aboutSubmitted ? ListingsAndPostView : aboutView,
-    'post-job': aboutSubmitted ? ListingsAndPostView : aboutView,
-    jobs: aboutSubmitted ? ListingsAndPostView : aboutView,
     applicants: aboutSubmitted ? ApplicantsView : aboutView,
     workers: aboutSubmitted ? (
       <RecruitedWorkersSection
