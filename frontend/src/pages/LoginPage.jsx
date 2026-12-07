@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { isStrongPassword, PASSWORD_REQUIREMENT_MESSAGE } from '../services/passwordRules';
@@ -29,12 +29,8 @@ export default function LoginPage() {
   const [forgotMessage, setForgotMessage] = useState('');
   const [forgotError, setForgotError] = useState(false);
 
-  const { login, user, isAuthenticated } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
-
-  if (isAuthenticated && !loading && !message) {
-    return <Navigate to={user?.role === 'Recruiter' ? '/recruiter' : '/student'} replace />;
-  }
 
   const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
