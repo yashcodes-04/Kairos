@@ -51,9 +51,7 @@ export default function RecruiterSidebar({
           <Users size={18} />
           <span>Applicants</span>
           {pendingCount > 0 && !locked && (
-            <span style={{ marginLeft: 'auto', marginRight: '6px', fontSize: '11px', background: 'var(--accent-gold)', color: '#163d36', padding: '1px 7px', borderRadius: '10px', fontWeight: 800 }}>
-              {pendingCount}
-            </span>
+            <span className="recruiter-sidebar-badge">{pendingCount}</span>
           )}
           {locked ? <Lock size={13} style={{ opacity: 0.7 }} /> : <ChevronRight size={15} />}
         </button>
@@ -68,9 +66,7 @@ export default function RecruiterSidebar({
           <UserCheck size={18} />
           <span>Recruited workers</span>
           {workersCount > 0 && !locked && (
-            <span style={{ marginLeft: 'auto', marginRight: '6px', fontSize: '11px', background: 'var(--light-green)', color: 'var(--green)', padding: '1px 7px', borderRadius: '10px', fontWeight: 800 }}>
-              {workersCount}
-            </span>
+            <span className="recruiter-sidebar-badge">{workersCount}</span>
           )}
           {locked ? <Lock size={13} style={{ opacity: 0.7 }} /> : <ChevronRight size={15} />}
         </button>

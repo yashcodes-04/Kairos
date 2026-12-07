@@ -8,6 +8,11 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { isValidEmailAddress, sendAcceptanceEmail, sendRejectionEmail } from '../services/emailService';
 import { paginateItems, RECRUITER_JOBS_PER_PAGE } from '../utils/pagination';
+import {
+  countUnseenWorkers,
+  loadSeenWorkerIds,
+  markWorkersAsSeen,
+} from '../utils/recruitedWorkersSeen';
 import { useNotifications } from '../context/NotificationContext';
 import { AlertTriangle, PlusCircle, Filter, ArrowRight, RefreshCw, CheckCircle2, XCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -43,6 +48,7 @@ export default function RecruiterDashboard() {
     ? 'about'
     : normalizeTab(searchParams.get('tab') || routeLocation.state?.activePage);
   const [activePage, setActivePage] = useState(initialTab);
+  const [seenWorkerIds, setSeenWorkerIds] = useState(() => loadSeenWorkerIds(user?.id));
 
   const selectedJobId = searchParams.get('jobId') || routeLocation.state?.selectedJobId || null;
 
@@ -63,6 +69,9 @@ export default function RecruiterDashboard() {
       setActivePage('about');
       setSearchParams({ tab: 'about' });
       return;
+    }
+    if ((page === 'workers' || activePage === 'workers') && aboutSubmitted) {
+      setSeenWorkerIds((prev) => markWorkersAsSeen(user?.id, recruitedWorkers, prev));
     }
     setActivePage(page);
     setSearchParams(page === 'listings' ? {} : { tab: page });
@@ -92,11 +101,15 @@ export default function RecruiterDashboard() {
         api.getRecruiterApplications(user.id),
         api.getRecruiterAboutUs(user.id),
       ]);
-      setApplications(Array.isArray(appsRes) ? appsRes : []);
+      const safeApps = Array.isArray(appsRes) ? appsRes : [];
+      setApplications(safeApps);
       setAboutUs(aboutRes || null);
       if (aboutRes && !aboutRes.submitted) {
         setActivePage('about');
         setSearchParams({ tab: 'about' });
+      } else if (searchParams.get('tab') === 'workers' || activePage === 'workers') {
+        const acceptedApps = safeApps.filter((a) => a.status === 'Accepted');
+        setSeenWorkerIds((prev) => markWorkersAsSeen(user.id, acceptedApps, prev));
       }
     } catch (err) {
       console.error('Error loading recruiter jobs:', err);
@@ -107,7 +120,10 @@ export default function RecruiterDashboard() {
 
   useEffect(() => {
     loadData();
-    const handleAppUpdated = () => { loadData(); };
+    const handleAppUpdated = () => {
+      if (decisionInFlightRef.current.size > 0) return;
+      loadData();
+    };
     window.addEventListener('kairos_application_updated', handleAppUpdated);
     window.addEventListener('kairos_jobs_updated', handleAppUpdated);
     window.addEventListener('kairos_profile_updated', handleAppUpdated);
@@ -196,26 +212,52 @@ export default function RecruiterDashboard() {
     setProcessingInfo({ id: applicationId, type });
 
     try {
-      const res = await api.updateApplicationStatus(applicationId, user.id, nextStatus);
+      let res;
+      let emailNotification = null;
 
-      setApplications((prev) =>
-        prev.map((a) => {
-          if (Number(a.application_id) === Number(applicationId)) {
-            return { ...a, status: nextStatus };
-          }
-          if (
-            nextStatus === 'Accepted' &&
-            res?.autoPaused &&
-            res?.autoRejectedApplicants?.some((rej) => rej.application_id === a.application_id)
-          ) {
-            return { ...a, status: 'Rejected' };
-          }
-          return a;
-        })
-      );
+      if (nextStatus === 'Accepted') {
+        const prepared = await api.prepareApplicationDecision(applicationId, user.id, 'Accepted');
+        const preparedName = prepared?.student?.name || applicant.student_name || 'Applicant';
+        const preparedEmail = prepared?.student?.email || '';
+        const preparedCompany = prepared?.companyName || applicant.company_name || '';
+        const preparedReplyTo = prepared?.replyTo || '';
 
-      if (nextStatus === 'Accepted' && user?.id) {
-        await dispatch(loadRecruiterJobs(user.id)).unwrap();
+        if (!isValidEmailAddress(preparedEmail)) {
+          emailNotification = {
+            title: 'Accepted (email not sent)',
+            body: `${preparedName}'s application was marked Accepted, but no email was sent because their email address is missing or invalid.`,
+            type: 'error',
+          };
+        } else {
+          try {
+            await sendAcceptanceEmail({
+              applicationId,
+              name: preparedName,
+              studentEmail: preparedEmail,
+              companyName: preparedCompany,
+              replyTo: preparedReplyTo,
+            });
+            emailNotification = {
+              title: 'Acceptance email sent',
+              body: `Application accepted and email sent to ${preparedEmail} as "${preparedCompany} via Kairos".`,
+              type: 'portfolio',
+            };
+          } catch (emailErr) {
+            console.error('Error sending accepted email:', emailErr);
+            emailNotification = {
+              title: 'Accepted, but email failed',
+              body: emailErr.message || `Application marked Accepted, but sending email to ${preparedEmail} failed.`,
+              type: 'error',
+            };
+          }
+        }
+
+        res = await api.updateApplicationStatus(applicationId, user.id, 'Accepted');
+        if (user?.id) {
+          await dispatch(loadRecruiterJobs(user.id)).unwrap();
+        }
+      } else {
+        res = await api.updateApplicationStatus(applicationId, user.id, 'Rejected');
       }
 
       const studentName = res?.student?.name || applicant.student_name || 'Applicant';
@@ -224,6 +266,38 @@ export default function RecruiterDashboard() {
       const jobTitle = res?.jobTitle || applicant.job_title || 'the role';
       const companyName = res?.companyName || applicant.company_name || '';
       const replyTo = res?.replyTo || '';
+
+      if (nextStatus === 'Rejected') {
+        if (!isValidEmailAddress(studentEmail)) {
+          emailNotification = {
+            title: 'Rejected (email not sent)',
+            body: `${studentName}'s application was marked Rejected, but no email was sent because their email address is missing or invalid.`,
+            type: 'error',
+          };
+        } else {
+          try {
+            await sendRejectionEmail({
+              applicationId,
+              name: studentName,
+              studentEmail,
+              companyName,
+              replyTo,
+            });
+            emailNotification = {
+              title: 'Rejection email sent',
+              body: `Application rejected and email sent to ${studentEmail} as "${companyName} via Kairos".`,
+              type: 'portfolio',
+            };
+          } catch (emailErr) {
+            console.error('Error sending rejected email:', emailErr);
+            emailNotification = {
+              title: 'Rejected, but email failed',
+              body: emailErr.message || `Application marked Rejected, but sending email to ${studentEmail} failed.`,
+              type: 'error',
+            };
+          }
+        }
+      }
 
       addNotification({
         title: nextStatus === 'Accepted' ? 'Application accepted' : 'Application update',
@@ -257,36 +331,29 @@ export default function RecruiterDashboard() {
         }
       }
 
-      if (!isValidEmailAddress(studentEmail)) {
-        addNotification({
-          title: `${nextStatus} (email not sent)`,
-          body: `${studentName}'s application was marked ${nextStatus}, but no email was sent because their email address is missing or invalid.`,
-          type: 'error',
-        });
-      } else {
-        try {
-          const emailSender = nextStatus === 'Accepted' ? sendAcceptanceEmail : sendRejectionEmail;
-          await emailSender({
-            applicationId,
-            name: studentName,
-            studentEmail,
-            companyName,
-            replyTo,
-          });
-          addNotification({
-            title: nextStatus === 'Accepted' ? 'Acceptance email sent' : 'Rejection email sent',
-            body: `Application ${nextStatus.toLowerCase()} and email sent to ${studentEmail} as "${companyName} via Kairos".`,
-            type: 'portfolio',
-          });
-        } catch (emailErr) {
-          console.error(`Error sending ${nextStatus.toLowerCase()} email:`, emailErr);
-          addNotification({
-            title: `${nextStatus}, but email failed`,
-            body: emailErr.message || `Application marked ${nextStatus}, but sending email to ${studentEmail} failed.`,
-            type: 'error',
-          });
-        }
+      if (emailNotification) {
+        addNotification(emailNotification);
       }
+
+      setProcessingDecision(false);
+      setProcessingInfo({ id: null, type: null });
+      setPendingDecision(null);
+
+      setApplications((prev) =>
+        prev.map((a) => {
+          if (Number(a.application_id) === Number(applicationId)) {
+            return { ...a, status: nextStatus };
+          }
+          if (
+            nextStatus === 'Accepted' &&
+            res?.autoPaused &&
+            res?.autoRejectedApplicants?.some((rej) => rej.application_id === a.application_id)
+          ) {
+            return { ...a, status: 'Rejected' };
+          }
+          return a;
+        })
+      );
     } catch (err) {
       console.error(`Error updating application (${nextStatus}):`, err);
       addNotification({
@@ -428,6 +495,16 @@ export default function RecruiterDashboard() {
   const recruitedWorkers = useMemo(
     () => applications.filter((a) => a.status === 'Accepted'),
     [applications]
+  );
+
+  useEffect(() => {
+    if (activePage !== 'workers' || !aboutSubmitted || loading || !user?.id || recruitedWorkers.length === 0) return;
+    markWorkersAsSeen(user.id, recruitedWorkers, loadSeenWorkerIds(user.id));
+  }, [activePage, aboutSubmitted, loading, recruitedWorkers, user?.id]);
+
+  const unseenWorkersCount = useMemo(
+    () => countUnseenWorkers(recruitedWorkers, seenWorkerIds, activePage === 'workers' && aboutSubmitted),
+    [recruitedWorkers, seenWorkerIds, activePage, aboutSubmitted]
   );
 
   // ---------- Page Views ----------
@@ -710,7 +787,7 @@ export default function RecruiterDashboard() {
           activePage={activePage}
           onChange={handlePageChange}
           pendingCount={pendingApplicants}
-          workersCount={recruitedWorkers.length}
+          workersCount={unseenWorkersCount}
           aboutSubmitted={aboutSubmitted}
         />
         {pageMap[activePage] || (aboutSubmitted ? ListingsAndPostView : aboutView)}

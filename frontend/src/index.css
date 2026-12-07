@@ -7110,8 +7110,26 @@ textarea {
   transition: .2s ease;
 }
 
-.recruiter-sidebar nav button span {
+.recruiter-sidebar nav button > span:first-of-type {
   flex: 1;
+}
+
+.recruiter-sidebar nav button .recruiter-sidebar-badge {
+  flex: 0 0 auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--accent-gold);
+  color: #163d36;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
 }
 
 .recruiter-sidebar nav button svg:last-child {

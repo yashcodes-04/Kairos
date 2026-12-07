@@ -220,6 +220,73 @@ const createDefaultAboutUs = (recruiter) => {
   };
 };
 
+const validateApplicationDecision = (applicationId, recruiterId, newStatus) => {
+  if (!recruiterId) {
+    throw new Error('Authorization required: only an authorized recruiter can update application status.');
+  }
+  if (newStatus !== 'Accepted' && newStatus !== 'Rejected') {
+    throw new Error('Invalid application status.');
+  }
+
+  applications = loadStoredApplications();
+  jobs = loadStoredJobs();
+  students = loadStoredStudents();
+  recruiters = loadStoredRecruiters();
+
+  const authorizedRecruiter = recruiters.find((r) => Number(r.recruiter_id) === Number(recruiterId));
+  if (!authorizedRecruiter) {
+    throw new Error('Unauthorized: recruiter account not found.');
+  }
+
+  const app = applications.find((a) => Number(a.id) === Number(applicationId));
+  if (!app) throw new Error('Application not found.');
+
+  const job = jobs.find((j) => Number(j.id) === Number(app.job_id));
+  if (!job) throw new Error('Job listing not found.');
+  if (Number(job.recruiter_id) !== Number(recruiterId)) {
+    throw new Error('Unauthorized: you do not own the job listing for this application.');
+  }
+
+  if (app.status === 'Accepted' || app.status === 'Rejected') {
+    throw new Error(`Application decision is final (${app.status}) and cannot be changed.`);
+  }
+
+  if (newStatus === 'Accepted') {
+    const currentVacancies = job.vacancies !== undefined ? Number(job.vacancies) : 1;
+    if (currentVacancies <= 0) {
+      throw new Error('All vacancies for this role have already been filled.');
+    }
+  }
+
+  const studentRecord = students.find((s) => Number(s.id) === Number(app.student_id)) || {};
+  const studentName = String(studentRecord.full_name || app.student_name || 'Applicant').trim();
+  const studentEmail = String(studentRecord.email || app.student_email || '').trim();
+  const companyName = String(
+    job.company || authorizedRecruiter.aboutUs?.companyName || authorizedRecruiter.company_name || ''
+  ).trim();
+  const hrEmail = String(authorizedRecruiter.aboutUs?.companyEmail || '').trim();
+  const hasVerifiedAuthorizedHrEmail = Boolean(
+    authorizedRecruiter.aboutUs?.submitted &&
+    authorizedRecruiter.aboutUs?.companyEmailVerified === true &&
+    authorizedRecruiter.aboutUs?.replyToAuthorized === true &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(hrEmail)
+  );
+  const replyTo = hasVerifiedAuthorizedHrEmail ? hrEmail : '';
+
+  return {
+    app,
+    job,
+    jobTitle: job.title || 'Job Listing',
+    companyName,
+    replyTo,
+    student: {
+      id: studentRecord.id || app.student_id,
+      name: studentName,
+      email: studentEmail,
+    },
+  };
+};
+
 // In-Memory Store
 let students = loadStoredStudents();
 let recruiters = loadStoredRecruiters();
@@ -917,52 +984,23 @@ const mockApi = {
         });
     }),
 
+  prepareApplicationDecision: async (applicationId, recruiterId, newStatus) =>
+    asyncWrap(() => {
+      const { jobTitle, companyName, replyTo, student } = validateApplicationDecision(
+        applicationId,
+        recruiterId,
+        newStatus
+      );
+      return { jobTitle, companyName, replyTo, student };
+    }),
+
   updateApplicationStatus: async (applicationId, recruiterId, newStatus) =>
     asyncWrap(() => {
-      if (!recruiterId) {
-        throw new Error('Authorization required: only an authorized recruiter can update application status.');
-      }
-      if (newStatus !== 'Accepted' && newStatus !== 'Rejected') {
-        throw new Error('Invalid application status.');
-      }
-
-      applications = loadStoredApplications();
-      jobs = loadStoredJobs();
-      students = loadStoredStudents();
-      recruiters = loadStoredRecruiters();
-
-      const authorizedRecruiter = recruiters.find((r) => Number(r.recruiter_id) === Number(recruiterId));
-      if (!authorizedRecruiter) {
-        throw new Error('Unauthorized: recruiter account not found.');
-      }
-
-      const app = applications.find((a) => Number(a.id) === Number(applicationId));
-      if (!app) throw new Error('Application not found.');
-
-      const job = jobs.find((j) => Number(j.id) === Number(app.job_id));
-      if (!job) throw new Error('Job listing not found.');
-      if (Number(job.recruiter_id) !== Number(recruiterId)) {
-        throw new Error('Unauthorized: you do not own the job listing for this application.');
-      }
-
-      if (app.status === 'Accepted' || app.status === 'Rejected') {
-        throw new Error(`Application decision is final (${app.status}) and cannot be changed.`);
-      }
-
-      const studentRecord = students.find((s) => Number(s.id) === Number(app.student_id)) || {};
-      const studentName = String(studentRecord.full_name || app.student_name || 'Applicant').trim();
-      const studentEmail = String(studentRecord.email || app.student_email || '').trim();
-      const companyName = String(
-        job.company || authorizedRecruiter.aboutUs?.companyName || authorizedRecruiter.company_name || ''
-      ).trim();
-      const hrEmail = String(authorizedRecruiter.aboutUs?.companyEmail || '').trim();
-      const hasVerifiedAuthorizedHrEmail = Boolean(
-        authorizedRecruiter.aboutUs?.submitted &&
-        authorizedRecruiter.aboutUs?.companyEmailVerified === true &&
-        authorizedRecruiter.aboutUs?.replyToAuthorized === true &&
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(hrEmail)
+      const { app, job, jobTitle, companyName, replyTo, student } = validateApplicationDecision(
+        applicationId,
+        recruiterId,
+        newStatus
       );
-      const replyTo = hasVerifiedAuthorizedHrEmail ? hrEmail : '';
 
       // When someone's job application is accepted: reduce open positions by 1 and auto-pause if no positions left
       let autoPaused = false;
@@ -970,9 +1008,6 @@ const mockApi = {
       const autoRejectedApplicants = [];
       if (newStatus === 'Accepted') {
         const currentVacancies = job.vacancies !== undefined ? Number(job.vacancies) : 1;
-        if (currentVacancies <= 0) {
-          throw new Error('All vacancies for this role have already been filled.');
-        }
         job.vacancies = Math.max(0, currentVacancies - 1);
         remainingVacancies = job.vacancies;
         if (job.vacancies === 0) {
@@ -1012,14 +1047,10 @@ const mockApi = {
         autoPaused,
         vacancies: remainingVacancies,
         autoRejectedApplicants,
-        jobTitle: job.title || 'Job Listing',
+        jobTitle,
         companyName,
         replyTo,
-        student: {
-          id: studentRecord.id || app.student_id,
-          name: studentName,
-          email: studentEmail,
-        },
+        student,
       };
     }),
 

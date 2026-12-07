@@ -273,3 +273,53 @@ test('prevents unauthorized acceptance, duplicate acceptance emails, and missing
   );
   assert.equal(persisted.status, 'Accepted');
 });
+
+test('prepareApplicationDecision keeps status Applied until acceptance email finishes sending', async () => {
+  const api = await getApi();
+  await api.applyForJob(1, 21);
+
+  const recruiterApps = await api.getRecruiterApplications(1);
+  const ananyaApp = recruiterApps.find((item) => item.job_id === 1 && item.student_id === 21);
+  assert.equal(ananyaApp.status, 'Applied');
+
+  const prepared = await api.prepareApplicationDecision(ananyaApp.application_id, 1, 'Accepted');
+  assert.equal(prepared.student.name, 'Ananya Sharma');
+  assert.equal(prepared.student.email, 'ananya@example.com');
+  assert.equal(prepared.companyName, 'Spy Tech');
+
+  // Status must remain Applied before acceptance email finishes and updateApplicationStatus runs
+  const stillApplied = (await api.getRecruiterApplications(1)).find(
+    (item) => item.application_id === ananyaApp.application_id
+  );
+  assert.equal(stillApplied.status, 'Applied');
+
+  let emailCompleted = false;
+  await sendAcceptanceEmail(
+    {
+      applicationId: ananyaApp.application_id,
+      name: prepared.student.name,
+      studentEmail: prepared.student.email,
+      companyName: prepared.companyName,
+      replyTo: prepared.replyTo,
+    },
+    {
+      config: VALID_CONFIG,
+      sender: async () => {
+        const beforeSendDone = (await api.getRecruiterApplications(1)).find(
+          (item) => item.application_id === ananyaApp.application_id
+        );
+        assert.equal(beforeSendDone.status, 'Applied');
+        emailCompleted = true;
+        return { status: 200, text: 'OK' };
+      },
+    }
+  );
+
+  assert.equal(emailCompleted, true);
+  await api.updateApplicationStatus(ananyaApp.application_id, 1, 'Accepted');
+
+  const afterCommit = (await api.getRecruiterApplications(1)).find(
+    (item) => item.application_id === ananyaApp.application_id
+  );
+  assert.equal(afterCommit.status, 'Accepted');
+});
