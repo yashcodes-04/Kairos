@@ -2239,6 +2239,12 @@ body {
   font-weight: 700;
 }
 
+.job-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .compact-job-card .job-card-actions {
   margin-top: 17px;
 }
@@ -2261,9 +2267,31 @@ body {
   font-size: 14px;
 }
 
+.interest-button {
+  min-height: 35px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  font: 700 11px "DM Sans", sans-serif;
+  transition: all .2s ease;
+}
+
+.interest-button:hover {
+  border-color: var(--green);
+  color: var(--green);
+  background: var(--light-green);
+}
+
 .compact-job-card .interest-button {
   min-width: 92px;
-  padding: 8px 9px;
+  padding: 8px 10px;
   font-size: 11px;
 }
 
