@@ -367,7 +367,8 @@ export default function AboutUsSection({
   onGoToListings,
 }) {
   const isLocked = Boolean(aboutUs?.submitted);
-  const formKey = `${aboutUs?.submitted ? 'locked' : 'open'}-${aboutUs?.submittedAt || aboutUs?.updatedAt || aboutUs?.companyName || 'init'}`;
+  const managerKey = `${aboutUs?.managers?.[0]?.name || ''}-${aboutUs?.managers?.[0]?.email || ''}`;
+  const formKey = `${aboutUs?.submitted ? 'locked' : 'open'}-${aboutUs?.submittedAt || aboutUs?.updatedAt || aboutUs?.companyName || 'init'}-${managerKey}`;
 
   return (
     <main className="recruiter-workspace-main">

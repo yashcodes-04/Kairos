@@ -197,6 +197,29 @@ const saveStoredRecruiters = (items) => {
   } catch { }
 };
 
+const isRecruiterManager = (jobTitle) => /\bmanager\b/i.test(String(jobTitle || '').trim());
+
+const createDefaultAboutUs = (recruiter) => {
+  if (Number(recruiter.recruiter_id) === 1) {
+    return {
+      ...INITIAL_RECRUITERS[0].aboutUs,
+      managers: INITIAL_RECRUITERS[0].aboutUs.managers.map((m) => ({ ...m })),
+    };
+  }
+  const managerEntry = isRecruiterManager(recruiter.job_title)
+    ? [{ name: String(recruiter.full_name || '').trim(), email: String(recruiter.email || '').trim().toLowerCase() }]
+    : [{ name: '', email: '' }];
+  return {
+    companyName: recruiter.company_name || '',
+    managers: managerEntry,
+    companyAddress: '',
+    instagramHandle: '',
+    companyEmail: '',
+    about: '',
+    submitted: false,
+  };
+};
+
 // In-Memory Store
 let students = loadStoredStudents();
 let recruiters = loadStoredRecruiters();
@@ -272,7 +295,9 @@ const mockApi = {
           industry: industry || '',
           aboutUs: {
             companyName: company?.trim() || '',
-            managers: [{ name: '', email: '' }],
+            managers: isRecruiterManager(jobTitle)
+              ? [{ name: name.trim(), email: normalizedEmail }]
+              : [{ name: '', email: '' }],
             companyAddress: '',
             instagramHandle: '',
             companyEmail: '',
@@ -342,18 +367,10 @@ const mockApi = {
       const r = recruiters.find((item) => Number(item.recruiter_id) === Number(recruiterId));
       if (!r) throw new Error('Recruiter not found.');
       if (!r.aboutUs && Number(r.recruiter_id) === 1) {
-        r.aboutUs = { ...INITIAL_RECRUITERS[0].aboutUs, managers: INITIAL_RECRUITERS[0].aboutUs.managers.map((m) => ({ ...m })) };
+        r.aboutUs = createDefaultAboutUs(r);
         saveStoredRecruiters(recruiters);
       }
-      const aboutUs = r.aboutUs || {
-        companyName: r.company_name || '',
-        managers: [{ name: '', email: '' }],
-        companyAddress: '',
-        instagramHandle: '',
-        companyEmail: '',
-        about: '',
-        submitted: false,
-      };
+      const aboutUs = r.aboutUs || createDefaultAboutUs(r);
       return {
         companyName: aboutUs.companyName || r.company_name || '',
         managers: Array.isArray(aboutUs.managers) && aboutUs.managers.length
@@ -375,8 +392,8 @@ const mockApi = {
       recruiters = loadStoredRecruiters();
       const r = recruiters.find((item) => Number(item.recruiter_id) === Number(recruiterId));
       if (!r) throw new Error('Recruiter not found.');
-      if (!r.aboutUs && Number(r.recruiter_id) === 1) {
-        r.aboutUs = { ...INITIAL_RECRUITERS[0].aboutUs, managers: INITIAL_RECRUITERS[0].aboutUs.managers.map((m) => ({ ...m })) };
+      if (!r.aboutUs) {
+        r.aboutUs = createDefaultAboutUs(r);
       }
 
       const alreadySubmitted = Boolean(r.aboutUs?.submitted);
@@ -394,6 +411,14 @@ const mockApi = {
       }
       if (!emailRegex.test(cleanedManagers[0].email)) {
         throw new Error('Please enter a valid manager email ID.');
+      }
+
+      const recruiterIsManager = isRecruiterManager(r.job_title);
+      if (
+        recruiterIsManager &&
+        recruiters.some((item) => Number(item.recruiter_id) !== Number(recruiterId) && item.email.toLowerCase() === cleanedManagers[0].email)
+      ) {
+        throw new Error('Another recruiter account is already using this email.');
       }
 
       const instagramHandle = String(payload?.instagramHandle || '').trim();
@@ -433,6 +458,11 @@ const mockApi = {
         };
       }
 
+      if (recruiterIsManager) {
+        r.full_name = cleanedManagers[0].name;
+        r.email = cleanedManagers[0].email;
+      }
+
       saveStoredRecruiters(recruiters);
       return {
         aboutUs: {
@@ -440,6 +470,15 @@ const mockApi = {
           managers: r.aboutUs.managers.map((m) => ({ ...m })),
         },
         companyName: r.company_name,
+        recruiterSynced: recruiterIsManager,
+        user: {
+          id: r.recruiter_id,
+          name: r.full_name,
+          email: r.email,
+          role: 'Recruiter',
+          company: r.company_name,
+          aboutSubmitted: Boolean(r.aboutUs?.submitted),
+        },
       };
     }),
 
@@ -547,8 +586,33 @@ const mockApi = {
         recruiters = loadStoredRecruiters();
         const r = recruiters.find((item) => Number(item.recruiter_id) === Number(userId));
         if (!r) throw new Error('Recruiter not found.');
-        const lockedCompany = r.aboutUs?.submitted ? r.aboutUs.companyName : profile.company;
-        Object.assign(r, { full_name: profile.name, email: profile.email, company_name: lockedCompany, job_title: profile.jobTitle, industry: profile.industry });
+        const nextName = String(profile.name ?? r.full_name ?? '').trim();
+        const nextEmail = String(profile.email ?? r.email ?? '').trim().toLowerCase();
+        const nextJobTitle = String(profile.jobTitle !== undefined ? profile.jobTitle : (r.job_title || '')).trim();
+        if (recruiters.some((item) => Number(item.recruiter_id) !== Number(userId) && item.email.toLowerCase() === nextEmail)) {
+          throw new Error('Another recruiter account is already using this email.');
+        }
+        if (!r.aboutUs) {
+          r.aboutUs = createDefaultAboutUs(r);
+        }
+        const lockedCompany = r.aboutUs?.submitted ? r.aboutUs.companyName : String(profile.company ?? r.company_name ?? '').trim();
+        Object.assign(r, {
+          full_name: nextName,
+          email: nextEmail,
+          company_name: lockedCompany,
+          job_title: nextJobTitle,
+          industry: profile.industry ?? r.industry,
+        });
+        if (!r.aboutUs.submitted) {
+          r.aboutUs.companyName = lockedCompany;
+        }
+        if (isRecruiterManager(r.job_title)) {
+          r.aboutUs = {
+            ...r.aboutUs,
+            managers: [{ name: nextName, email: nextEmail }],
+            ...(r.aboutUs.submitted ? { updatedAt: new Date().toISOString() } : {}),
+          };
+        }
         saveStoredRecruiters(recruiters);
         return { id: r.recruiter_id, name: r.full_name, email: r.email, role: 'Recruiter', company: r.company_name, aboutSubmitted: Boolean(r.aboutUs?.submitted) };
       }

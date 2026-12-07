@@ -121,4 +121,100 @@ test('makes Instagram optional & editable, enforces single manager, and locks co
   assert.equal(updated.aboutUs.managers.length, 1);
   assert.equal(updated.aboutUs.managers[0].name, 'Asha V.');
   assert.equal(updated.aboutUs.managers[0].email, 'asha.verma@brightcafe.example');
+
+  // Non-manager recruiter (Founder) profile should NOT be overwritten by About Us manager edits
+  const founderProfile = await api.getProfile(registered.id, 'Recruiter');
+  assert.equal(founderProfile.name, 'Asha Verma');
+  assert.equal(founderProfile.email, 'asha@brightcafe.example');
+});
+
+test('syncs manager details bidirectionally between About Us and Settings when recruiter is Manager', async () => {
+  const api = await getApi();
+
+  // Demo recruiter (id=1) has job_title: 'Manager'
+  const demoUser = await api.login({
+    email: 'gurpreet@tech.example',
+    password: 'password123',
+    role: 'Recruiter',
+    company: 'Spy Tech',
+  });
+
+  // 1. Editing manager in About Us updates recruiter DB + Settings profile + login credentials
+  const aboutSaved = await api.saveRecruiterAboutUs(demoUser.id, {
+    instagramHandle: '@spytech.official',
+    managers: [{ name: 'Gurpreet Kaur', email: 'gurpreet.kaur@tech.example' }],
+  });
+
+  assert.equal(aboutSaved.recruiterSynced, true);
+  assert.equal(aboutSaved.user.name, 'Gurpreet Kaur');
+  assert.equal(aboutSaved.user.email, 'gurpreet.kaur@tech.example');
+
+  const profileAfterAbout = await api.getProfile(demoUser.id, 'Recruiter');
+  assert.equal(profileAfterAbout.name, 'Gurpreet Kaur');
+  assert.equal(profileAfterAbout.email, 'gurpreet.kaur@tech.example');
+
+  const reloginWithNewEmail = await api.login({
+    email: 'gurpreet.kaur@tech.example',
+    password: 'password123',
+    role: 'Recruiter',
+    company: 'Spy Tech',
+  });
+  assert.equal(reloginWithNewEmail.name, 'Gurpreet Kaur');
+
+  // 2. Editing manager in Settings updates About Us manager info as well
+  const updatedFromSettings = await api.updateProfile({
+    userId: demoUser.id,
+    role: 'Recruiter',
+    profile: {
+      name: 'Gurpreet S.',
+      email: 'gurpreet.s@tech.example',
+      company: 'Spy Tech',
+      jobTitle: 'Manager',
+      industry: 'Technology',
+    },
+  });
+  assert.equal(updatedFromSettings.name, 'Gurpreet S.');
+  assert.equal(updatedFromSettings.email, 'gurpreet.s@tech.example');
+
+  const aboutAfterSettings = await api.getRecruiterAboutUs(demoUser.id);
+  assert.equal(aboutAfterSettings.managers[0].name, 'Gurpreet S.');
+  assert.equal(aboutAfterSettings.managers[0].email, 'gurpreet.s@tech.example');
+});
+
+test('does not overwrite separate About Us manager when non-manager updates Settings', async () => {
+  const api = await getApi();
+  const hrUser = await api.register({
+    name: 'Neha Kapoor',
+    email: 'neha@studio.example',
+    password: 'Password@123',
+    role: 'Recruiter',
+    company: 'Pixel Studio',
+    jobTitle: 'HR Lead',
+    industry: 'Technology',
+  });
+
+  await api.saveRecruiterAboutUs(hrUser.id, {
+    companyName: 'Pixel Studio',
+    companyAddress: '22 Sector 17, Chandigarh',
+    instagramHandle: '',
+    companyEmail: 'careers@studio.example',
+    about: 'Product design studio hiring student interns.',
+    managers: [{ name: 'Rohan Malhotra', email: 'rohan.mgr@studio.example' }],
+  });
+
+  await api.updateProfile({
+    userId: hrUser.id,
+    role: 'Recruiter',
+    profile: {
+      name: 'Neha K.',
+      email: 'neha.k@studio.example',
+      company: 'Pixel Studio',
+      jobTitle: 'HR Lead',
+      industry: 'Technology',
+    },
+  });
+
+  const about = await api.getRecruiterAboutUs(hrUser.id);
+  assert.equal(about.managers[0].name, 'Rohan Malhotra');
+  assert.equal(about.managers[0].email, 'rohan.mgr@studio.example');
 });

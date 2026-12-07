@@ -110,10 +110,12 @@ export default function RecruiterDashboard() {
     const handleAppUpdated = () => { loadData(); };
     window.addEventListener('kairos_application_updated', handleAppUpdated);
     window.addEventListener('kairos_jobs_updated', handleAppUpdated);
+    window.addEventListener('kairos_profile_updated', handleAppUpdated);
     window.addEventListener('storage', handleAppUpdated);
     return () => {
       window.removeEventListener('kairos_application_updated', handleAppUpdated);
       window.removeEventListener('kairos_jobs_updated', handleAppUpdated);
+      window.removeEventListener('kairos_profile_updated', handleAppUpdated);
       window.removeEventListener('storage', handleAppUpdated);
     };
   }, [user?.id]);
@@ -305,15 +307,20 @@ export default function RecruiterDashboard() {
     const wasSubmitted = Boolean(aboutUs?.submitted);
     const res = await api.saveRecruiterAboutUs(user.id, payload);
     setAboutUs(res.aboutUs);
-    login({
+    const nextUser = {
       ...user,
+      ...(res.user || {}),
       company: res.companyName || user.company,
       aboutSubmitted: true,
-    });
+    };
+    login(nextUser);
+    window.dispatchEvent(new CustomEvent('kairos_profile_updated', { detail: nextUser }));
     addNotification({
       title: wasSubmitted ? 'About Us updated' : 'Company profile completed',
       body: wasSubmitted
-        ? 'Manager details and Instagram account have been saved.'
+        ? (res.recruiterSynced
+          ? 'Manager details, account settings, and Instagram account have been saved.'
+          : 'Manager details and Instagram account have been saved.')
         : 'Your company details are submitted and your recruiter workspace is unlocked.',
       type: 'system',
     });
