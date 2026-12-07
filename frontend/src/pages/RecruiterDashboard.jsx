@@ -509,6 +509,8 @@ export default function RecruiterDashboard() {
 
   // ---------- Page Views ----------
 
+  const showPostForm = paginatedJobs.currentPage === 1;
+
   const ListingsAndPostView = (
     <main className="recruiter-workspace-main">
       {/* Intro Hero */}
@@ -530,10 +532,11 @@ export default function RecruiterDashboard() {
         </div>
       </section>
 
-      {/* Two-column Grid: Job Posting Form & Listings */}
-      <section className="dashboard-grid">
-        {/* Post Job Card */}
-        <section id="post-job" className="job-form-card">
+      {/* Two-column Grid on page 1; full-width job cards on subsequent pages */}
+      <section className={`dashboard-grid${showPostForm ? '' : ' dashboard-grid-full'}`}>
+        {/* Post Job Card (Page 1 only) */}
+        {showPostForm && (
+          <section id="post-job" className="job-form-card">
           <div className="section-heading">
             <div>
               <p className="small-heading">NEW OPPORTUNITY</p>
@@ -630,7 +633,8 @@ export default function RecruiterDashboard() {
               </p>
             )}
           </form>
-        </section>
+          </section>
+        )}
 
         {/* Listings & Applicants Panel */}
         <section id="jobs" className="jobs-panel">
@@ -709,7 +713,7 @@ export default function RecruiterDashboard() {
                 </nav>
               )}
 
-              <div id="jobsList" className="jobs-list">
+              <div id="jobsList" className={`jobs-list${showPostForm ? '' : ' jobs-list-expanded'}`}>
                 {paginatedJobs.items.map((job) => (
                   <JobCardRecruiter
                     key={job.id}

@@ -3809,6 +3809,11 @@ textarea {
   margin-top: 20px;
 }
 
+.jobs-list.jobs-list-expanded {
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  align-items: stretch;
+}
+
 .jobs-pagination {
   margin-top: 16px;
   padding-bottom: 16px;
@@ -7304,6 +7309,16 @@ textarea {
   grid-template-columns: minmax(340px, 0.9fr) 1.1fr;
   gap: 24px;
   align-items: start;
+}
+
+.recruiter-workspace-layout .dashboard-grid.dashboard-grid-full {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 640px) {
+  .jobs-list.jobs-list-expanded {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 1120px) {
