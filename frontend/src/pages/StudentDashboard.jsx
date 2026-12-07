@@ -4,6 +4,7 @@ import Navbar from '../components/Navbar';
 import JobCardStudent from '../components/JobCardStudent';
 import StudentSidebar from '../components/StudentSidebar';
 import { useAuth } from '../context/AuthContext';
+import { useDebounce } from '../hooks/useDebounce';
 import { api } from '../services/api';
 import { useDispatch, useSelector } from 'react-redux';
 import { loadActiveJobs } from '../store/jobsSlice';
@@ -45,6 +46,7 @@ export default function StudentDashboard() {
   const [studentApplications, setStudentApplications] = useState([]);
   const [filterTab, setFilterTab] = useState('all'); // 'all' | 'applied' | 'saved'
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearchTerm = useDebounce(searchTerm, 250);
   const [workTypeFilter, setWorkTypeFilter] = useState('all');
   const [locationFilter, setLocationFilter] = useState('all');
   const [minPay, setMinPay] = useState('');
@@ -305,7 +307,7 @@ export default function StudentDashboard() {
   const filteredJobs = useMemo(
     () =>
       filterAndSortJobs(liveJobs, {
-        searchTerm,
+        searchTerm: debouncedSearchTerm,
         workTypeFilter,
         locationFilter,
         minPay,
@@ -318,7 +320,7 @@ export default function StudentDashboard() {
       }),
     [
       liveJobs,
-      searchTerm,
+      debouncedSearchTerm,
       workTypeFilter,
       locationFilter,
       minPay,

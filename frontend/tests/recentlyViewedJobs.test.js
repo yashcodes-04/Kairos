@@ -1,4 +1,4 @@
-import { afterEach, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { getRecentlyViewedJobs, recordRecentlyViewedJob } from '../src/utils/recentlyViewedJobs.js';
 
@@ -8,6 +8,10 @@ class MemoryStorage {
   setItem(key, value) { this.values.set(key, String(value)); }
   removeItem(key) { this.values.delete(key); }
 }
+
+beforeEach(() => {
+  globalThis.localStorage = new MemoryStorage();
+});
 
 afterEach(() => {
   globalThis.localStorage = new MemoryStorage();

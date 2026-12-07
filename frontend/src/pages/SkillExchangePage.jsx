@@ -6,12 +6,14 @@ import { loadSkillSessions } from '../store/sessionsSlice';
 import { useNotifications } from '../context/NotificationContext';
 import { Link } from 'react-router-dom';
 import { payWithRazorpay } from '../utils/razorpay';
+import { useDebounce } from '../hooks/useDebounce';
 import './SkillExchangePage.css';
 
 export default function SkillExchangePage({ firstName, user }) {
   const { addNotification } = useNotifications();
   const dispatch = useDispatch();
   const [query, setQuery] = useState('');
+  const debouncedQuery = useDebounce(query, 250);
   const [topic, setTopic] = useState('All');
   const sessions = useSelector((state) => state.sessions.items);
   const sessionStatus = useSelector((state) => state.sessions.status);
@@ -48,9 +50,9 @@ export default function SkillExchangePage({ firstName, user }) {
   }, [pendingCancellation, cancellingSessionId]);
 
   const visibleSessions = useMemo(() => sessions.filter((session) => {
-    const matchesQuery = `${session.title} ${session.teacher} ${session.topic}`.toLowerCase().includes(query.trim().toLowerCase());
+    const matchesQuery = `${session.title} ${session.teacher} ${session.topic}`.toLowerCase().includes(debouncedQuery.trim().toLowerCase());
     return matchesQuery && (topic === 'All' || session.topic === topic);
-  }), [sessions, query, topic]);
+  }), [sessions, debouncedQuery, topic]);
 
   const cancelBooking = async (session) => {
     try {

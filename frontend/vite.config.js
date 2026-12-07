@@ -8,6 +8,10 @@ export default defineConfig({
     port: 5173,
   },
   base: '/',
+  test: {
+    environment: 'node',
+    globals: true,
+  },
   build: {
     rollupOptions: {
       output: {

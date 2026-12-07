@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { paginateItems, RECRUITER_JOBS_PER_PAGE } from '../src/utils/pagination.js';
 
