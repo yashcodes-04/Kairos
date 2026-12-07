@@ -6,6 +6,7 @@ import {
   BriefcaseBusiness,
   CalendarCheck2,
   CheckCheck,
+  Compass,
   FilePenLine,
   FileText,
   Info,
@@ -47,6 +48,7 @@ export default function Navbar({ workspaceLabel, activePage, onNavChange }) {
     gigs: 'Micro-gigs marketplace',
     'my-gigs': 'My micro-gigs',
     'recruiter-gigs': 'My micro-gigs',
+    constellation: 'Skill Constellation',
     skills: 'Skill Exchange',
     applications: 'My applications',
     'booked-sessions': 'Booked sessions',
@@ -97,6 +99,7 @@ export default function Navbar({ workspaceLabel, activePage, onNavChange }) {
     { key: 'gigs', label: 'Micro-gigs', desc: 'Browse & take paid short-term tasks', icon: Sparkles },
     { key: 'my-gigs', label: 'My gig work', desc: 'Track proposals, deliverables & earnings', icon: Layers },
     { key: 'applications', label: 'My applications', desc: 'Track your submitted applications', icon: FileText },
+    { key: 'constellation', label: 'Skill constellation', desc: 'Map connected skills & verified evidence', icon: Compass },
     { key: 'skills', label: 'Skill exchange', desc: 'Browse & join peer learning sessions', icon: BookOpen },
     { key: 'booked-sessions', label: 'Booked sessions', desc: 'View upcoming registered sessions', icon: CalendarCheck2 },
     { key: 'my-sessions', label: 'My sessions', desc: 'Manage sessions you teach', icon: Presentation }

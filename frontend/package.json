@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node test-workflows.js",
+    "test": "node test-workflows.js && node test-constellation.js",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist"
   },

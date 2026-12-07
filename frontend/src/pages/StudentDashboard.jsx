@@ -15,6 +15,7 @@ import BookedSessionsPage from './BookedSessionsPage';
 import MyApplicationsPage from './MyApplicationsPage';
 import MicroGigsMarketplace from './MicroGigsMarketplace';
 import MyGigsStudentPage from './MyGigsStudentPage';
+import SkillConstellationPage from './SkillConstellationPage';
 
 export default function StudentDashboard() {
   const { user } = useAuth();
@@ -192,189 +193,189 @@ export default function StudentDashboard() {
 
       <div className="student-workspace-layout">
         <StudentSidebar activePage={activePage} onChange={handlePageChange} />
-        {activePage === 'gigs' ? <MicroGigsMarketplace user={user} onNavigate={handlePageChange} /> : activePage === 'my-gigs' ? <MyGigsStudentPage user={user} onNavigate={handlePageChange} /> : activePage === 'skills' ? <SkillExchangePage firstName={firstName} user={user} /> : activePage === 'booked-sessions' ? <BookedSessionsPage user={user} onNavigate={handlePageChange} /> : activePage === 'my-sessions' ? <MySessionsPage user={user} /> : activePage === 'applications' ? <MyApplicationsPage user={user} onNavigate={handlePageChange} /> : <main className="dashboard-main student-dashboard-main">
-        {/* Hero Section */}
-        <section className="student-hero">
-          <div>
-            <p className="small-heading">OPPORTUNITIES FOR STUDENTS</p>
-            <h1>
-              Find work that
-              <br />
-              works for you.
-            </h1>
-            <p id="studentWelcome">
-              Hi <strong>{firstName}</strong>, browse flexible, verified part-time roles from local employers.
-            </p>
-          </div>
-
-          <div className="live-indicator">
-            <span />
-            <strong>{jobs.filter((j) => j.status === 'Active' && (j.vacancies === undefined || Number(j.vacancies) > 0)).length}</strong> live jobs
-          </div>
-        </section>
-
-        {error && (
-          <div style={{ marginBottom: '20px', padding: '12px 16px', background: '#fdf2f2', color: '#b43c36', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span>{error}</span>
-            <button type="button" onClick={loadData} style={{ background: 'none', border: 'none', color: '#b43c36', cursor: 'pointer', fontWeight: 'bold' }}>
-              <RefreshCw size={14} style={{ verticalAlign: 'middle', marginRight: '4px' }} /> Retry
-            </button>
-          </div>
-        )}
-
-        {/* Jobs Section */}
-        <section id="live-jobs" className="student-jobs-section">
-          <div className="student-section-bar">
+        {activePage === 'gigs' ? <MicroGigsMarketplace user={user} onNavigate={handlePageChange} /> : activePage === 'my-gigs' ? <MyGigsStudentPage user={user} onNavigate={handlePageChange} /> : activePage === 'constellation' ? <SkillConstellationPage user={user} /> : activePage === 'skills' ? <SkillExchangePage firstName={firstName} user={user} /> : activePage === 'booked-sessions' ? <BookedSessionsPage user={user} onNavigate={handlePageChange} /> : activePage === 'my-sessions' ? <MySessionsPage user={user} /> : activePage === 'applications' ? <MyApplicationsPage user={user} onNavigate={handlePageChange} /> : <main className="dashboard-main student-dashboard-main">
+          {/* Hero Section */}
+          <section className="student-hero">
             <div>
-              <p className="small-heading">LIVE OPPORTUNITIES</p>
-              <h2>
-                {filterTab === 'accepted'
-                  ? ' Accepted Applications'
-                  : filterTab === 'rejected'
-                  ? ' Declined Applications'
-                  : filterTab === 'applied'
-                  ? 'Your Applied Roles'
-                  : filterTab === 'saved'
-                  ? 'Your Saved Jobs'
-                  : 'Jobs available now'}
-              </h2>
-            </div>
-
-            <div className="job-tools">
-              <div className="tab-pills-group">
-                <button
-                  type="button"
-                  className={`text-action ${filterTab === 'all' ? 'selected' : ''}`}
-                  onClick={() => setFilterTab('all')}
-                >
-                  All ({liveJobs.length})
-                </button>
-
-                {acceptedJobIds.length > 0 && (
-                  <button
-                    type="button"
-                    className={`text-action accepted-tab ${filterTab === 'accepted' ? 'selected' : ''}`}
-                    onClick={() => setFilterTab('accepted')}
-                  >
-                    <Sparkles size={12} style={{ marginRight: '3px' }} /> Accepted ({acceptedJobIds.length})
-                  </button>
-                )}
-
-                {rejectedJobIds.length > 0 && (
-                  <button
-                    type="button"
-                    className={`text-action rejected-tab ${filterTab === 'rejected' ? 'selected' : ''}`}
-                    onClick={() => setFilterTab('rejected')}
-                  >
-                    <XCircle size={12} style={{ marginRight: '3px' }} /> Rejected ({rejectedJobIds.length})
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  className={`text-action ${filterTab === 'applied' ? 'selected' : ''}`}
-                  onClick={() => setFilterTab('applied')}
-                >
-                  <FileText size={12} style={{ marginRight: '3px' }} /> Applied ({appliedJobIds.length})
-                </button>
-
-                <button
-                  id="savedJobsButton"
-                  className={`text-action ${filterTab === 'saved' ? 'selected' : ''}`}
-                  onClick={() => setFilterTab('saved')}
-                >
-                  <Bookmark size={12} style={{ marginRight: '3px' }} /> Saved ({savedJobIds.length})
-                </button>
-              </div>
-
-              <label className="search-box" htmlFor="jobSearch">
-                <Search size={15} style={{ color: 'var(--muted)', flexShrink: 0 }} />
-                <input
-                  id="jobSearch"
-                  type="search"
-                  placeholder="Search jobs, companies, or locations"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </label>
-            </div>
-          </div>
-
-          {loading ? (
-            <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--muted)' }}>
-              <RefreshCw size={24} className="spin-icon" style={{ marginBottom: '10px' }} />
-              <p>Loading available opportunities...</p>
-            </div>
-          ) : filteredJobs.length === 0 ? (
-            <div className="student-empty">
-              <span>
-                <Search size={22} />
-              </span>
-              <h3>
-                {searchTerm
-                  ? 'No roles match that search'
-                  : filterTab === 'accepted'
-                  ? 'No accepted applications yet'
-                  : filterTab === 'rejected'
-                  ? 'No rejected applications'
-                  : filterTab === 'applied'
-                  ? 'You have not applied to any roles yet'
-                  : filterTab === 'saved'
-                  ? 'No saved jobs yet'
-                  : 'New opportunities are on their way'}
-              </h3>
-              <p>
-                {searchTerm
-                  ? 'Try another job title or location.'
-                  : filterTab === 'accepted'
-                  ? 'When recruiters accept your application, you will be notified here and can chat directly.'
-                  : filterTab === 'rejected'
-                  ? 'If a recruiter does not move forward with an application, it will appear here.'
-                  : filterTab === 'applied'
-                  ? 'Browse live jobs and click "Apply Now" to start sending applications.'
-                  : filterTab === 'saved'
-                  ? 'Click "Save " on any job to keep track of roles you like.'
-                  : 'Check back soon — recruiters can publish jobs here anytime.'}
+              <p className="small-heading">OPPORTUNITIES FOR STUDENTS</p>
+              <h1>
+                Find work that
+                <br />
+                works for you.
+              </h1>
+              <p id="studentWelcome">
+                Hi <strong>{firstName}</strong>, browse flexible, verified part-time roles from local employers.
               </p>
             </div>
-          ) : (
-            <div id="studentJobsList" className="student-jobs-grid">
-              {filteredJobs.map((job) => {
-                const app = studentApplications.find((a) => Number(a.job_id) === Number(job.id));
-                return (
-                  <JobCardStudent
-                    key={job.id}
-                    job={job}
-                    application={app}
-                    isApplied={appliedJobIds.includes(job.id)}
-                    isSaved={savedJobIds.includes(job.id)}
-                    onToggleApply={handleToggleApply}
-                    onToggleSave={handleToggleSave}
-                  />
-                );
-              })}
+
+            <div className="live-indicator">
+              <span />
+              <strong>{jobs.filter((j) => j.status === 'Active' && (j.vacancies === undefined || Number(j.vacancies) > 0)).length}</strong> live jobs
+            </div>
+          </section>
+
+          {error && (
+            <div style={{ marginBottom: '20px', padding: '12px 16px', background: '#fdf2f2', color: '#b43c36', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span>{error}</span>
+              <button type="button" onClick={loadData} style={{ background: 'none', border: 'none', color: '#b43c36', cursor: 'pointer', fontWeight: 'bold' }}>
+                <RefreshCw size={14} style={{ verticalAlign: 'middle', marginRight: '4px' }} /> Retry
+              </button>
             </div>
           )}
-        </section>
 
-        {/* Steps / Guidance */}
-        <section id="how-it-works" className="student-steps">
-          <div>
-            <b>1</b>
-            <h3>Explore live roles</h3>
-            <p>See jobs posted by recruiters as soon as they are active.</p>
-          </div>
-          <div>
-            <b>2</b>
-            <h3>Check the fit & Apply</h3>
-            <p>Review the hours, location, pay, and number of openings.</p>
-          </div>
-          <div>
-            <b>3</b>
-            <h3>Get notified on acceptance</h3>
-            <p>Employers accept your application and contact you directly.</p>
-          </div>
-        </section>
+          {/* Jobs Section */}
+          <section id="live-jobs" className="student-jobs-section">
+            <div className="student-section-bar">
+              <div>
+                <p className="small-heading">LIVE OPPORTUNITIES</p>
+                <h2>
+                  {filterTab === 'accepted'
+                    ? ' Accepted Applications'
+                    : filterTab === 'rejected'
+                      ? ' Declined Applications'
+                      : filterTab === 'applied'
+                        ? 'Your Applied Roles'
+                        : filterTab === 'saved'
+                          ? 'Your Saved Jobs'
+                          : 'Jobs available now'}
+                </h2>
+              </div>
+
+              <div className="job-tools">
+                <div className="tab-pills-group">
+                  <button
+                    type="button"
+                    className={`text-action ${filterTab === 'all' ? 'selected' : ''}`}
+                    onClick={() => setFilterTab('all')}
+                  >
+                    All ({liveJobs.length})
+                  </button>
+
+                  {acceptedJobIds.length > 0 && (
+                    <button
+                      type="button"
+                      className={`text-action accepted-tab ${filterTab === 'accepted' ? 'selected' : ''}`}
+                      onClick={() => setFilterTab('accepted')}
+                    >
+                      <Sparkles size={12} style={{ marginRight: '3px' }} /> Accepted ({acceptedJobIds.length})
+                    </button>
+                  )}
+
+                  {rejectedJobIds.length > 0 && (
+                    <button
+                      type="button"
+                      className={`text-action rejected-tab ${filterTab === 'rejected' ? 'selected' : ''}`}
+                      onClick={() => setFilterTab('rejected')}
+                    >
+                      <XCircle size={12} style={{ marginRight: '3px' }} /> Rejected ({rejectedJobIds.length})
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    className={`text-action ${filterTab === 'applied' ? 'selected' : ''}`}
+                    onClick={() => setFilterTab('applied')}
+                  >
+                    <FileText size={12} style={{ marginRight: '3px' }} /> Applied ({appliedJobIds.length})
+                  </button>
+
+                  <button
+                    id="savedJobsButton"
+                    className={`text-action ${filterTab === 'saved' ? 'selected' : ''}`}
+                    onClick={() => setFilterTab('saved')}
+                  >
+                    <Bookmark size={12} style={{ marginRight: '3px' }} /> Saved ({savedJobIds.length})
+                  </button>
+                </div>
+
+                <label className="search-box" htmlFor="jobSearch">
+                  <Search size={15} style={{ color: 'var(--muted)', flexShrink: 0 }} />
+                  <input
+                    id="jobSearch"
+                    type="search"
+                    placeholder="Search jobs, companies, or locations"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </label>
+              </div>
+            </div>
+
+            {loading ? (
+              <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--muted)' }}>
+                <RefreshCw size={24} className="spin-icon" style={{ marginBottom: '10px' }} />
+                <p>Loading available opportunities...</p>
+              </div>
+            ) : filteredJobs.length === 0 ? (
+              <div className="student-empty">
+                <span>
+                  <Search size={22} />
+                </span>
+                <h3>
+                  {searchTerm
+                    ? 'No roles match that search'
+                    : filterTab === 'accepted'
+                      ? 'No accepted applications yet'
+                      : filterTab === 'rejected'
+                        ? 'No rejected applications'
+                        : filterTab === 'applied'
+                          ? 'You have not applied to any roles yet'
+                          : filterTab === 'saved'
+                            ? 'No saved jobs yet'
+                            : 'New opportunities are on their way'}
+                </h3>
+                <p>
+                  {searchTerm
+                    ? 'Try another job title or location.'
+                    : filterTab === 'accepted'
+                      ? 'When recruiters accept your application, you will be notified here and can chat directly.'
+                      : filterTab === 'rejected'
+                        ? 'If a recruiter does not move forward with an application, it will appear here.'
+                        : filterTab === 'applied'
+                          ? 'Browse live jobs and click "Apply Now" to start sending applications.'
+                          : filterTab === 'saved'
+                            ? 'Click "Save " on any job to keep track of roles you like.'
+                            : 'Check back soon — recruiters can publish jobs here anytime.'}
+                </p>
+              </div>
+            ) : (
+              <div id="studentJobsList" className="student-jobs-grid">
+                {filteredJobs.map((job) => {
+                  const app = studentApplications.find((a) => Number(a.job_id) === Number(job.id));
+                  return (
+                    <JobCardStudent
+                      key={job.id}
+                      job={job}
+                      application={app}
+                      isApplied={appliedJobIds.includes(job.id)}
+                      isSaved={savedJobIds.includes(job.id)}
+                      onToggleApply={handleToggleApply}
+                      onToggleSave={handleToggleSave}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* Steps / Guidance */}
+          <section id="how-it-works" className="student-steps">
+            <div>
+              <b>1</b>
+              <h3>Explore live roles</h3>
+              <p>See jobs posted by recruiters as soon as they are active.</p>
+            </div>
+            <div>
+              <b>2</b>
+              <h3>Check the fit & Apply</h3>
+              <p>Review the hours, location, pay, and number of openings.</p>
+            </div>
+            <div>
+              <b>3</b>
+              <h3>Get notified on acceptance</h3>
+              <p>Employers accept your application and contact you directly.</p>
+            </div>
+          </section>
         </main>}
       </div>
     </div>
