@@ -1,6 +1,16 @@
 // In-Memory Mock Service for Kairos (State-driven for React evaluations)
 import { isStrongPassword, PASSWORD_REQUIREMENT_MESSAGE } from './passwordRules.js';
 import { clearPortfolioStorage, getPortfolioRecord, savePortfolioRecord } from '../utils/portfolioDb.js';
+import {
+  SKILL_CATEGORIES,
+  EVIDENCE_TYPES,
+  INITIAL_MASTER_SKILLS,
+  INITIAL_SKILL_RELATIONSHIPS,
+  PATHWAY_DEFINITIONS,
+  INITIAL_STUDENT_SKILLS,
+  INITIAL_SKILL_EVIDENCE,
+  INITIAL_SKILL_HISTORY,
+} from './constellationData.js';
 
 const INITIAL_STUDENTS = [
   { id: 1, full_name: 'Rahul Sharma', email: 'rahul@example.com', password: 'password123', college: 'Chitkara University, Punjab Campus', course: 'BCA', availability: 'Weekdays', bio: 'Frontend-focused BCA student who enjoys turning ideas into useful, accessible interfaces. Currently building experience through part-time roles and peer learning.', skills: ['React', 'JavaScript', 'CSS', 'Figma', 'Git'], resume_label: 'Rahul_Sharma_Resume.pdf', projects: [{ title: 'Campus event finder', stack: 'React · REST API', description: 'A responsive student event discovery app with search and category filters.', repoUrl: 'https://github.com/', liveUrl: '' }, { title: 'Cafe ordering interface', stack: 'HTML · CSS · JavaScript', description: 'A mobile-first ordering flow designed for quick counter pickups.', repoUrl: '', liveUrl: '' }] },
@@ -60,6 +70,309 @@ const INITIAL_SESSION_BOOKINGS = [
   { id: 501, student_id: 21, session_id: 101 },
   { id: 502, student_id: 1, session_id: 102 },
 ];
+
+const INITIAL_GIGS = [
+  {
+    id: 1001,
+    recruiter_id: 1,
+    company_name: 'Spy Tech',
+    recruiter_name: 'Gurpreet Singh',
+    recruiter_email: 'gurpreet@tech.example',
+    title: 'Figma UI Redesign for Student Portal',
+    description: 'We need a clean, modern Figma redesign of our student portal dashboard overview. Create 3 responsive frames (Desktop, Tablet, Mobile) with Auto-Layout, consistent typography, and accessible color contrast tokens.',
+    category: 'Design',
+    skills: ['Figma', 'UI/UX', 'Mobile Design'],
+    budget: 2500,
+    deadline: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+    deliverables: 'Shareable Figma link with edit/view access, organized frames, design tokens, and components style sheet.',
+    vacancies: 1,
+    status: 'Open',
+    created_at: new Date(Date.now() - 3 * 86400000).toISOString(),
+  },
+  {
+    id: 1002,
+    recruiter_id: 1,
+    company_name: 'Spy Tech',
+    recruiter_name: 'Gurpreet Singh',
+    recruiter_email: 'gurpreet@tech.example',
+    title: 'Interactive React Data Filter Component',
+    description: 'Build an accessible, modular React multi-filter component with tag pills, search debouncing, and reset functionality. Should integrate cleanly with standard props and have responsive CSS.',
+    category: 'Development',
+    skills: ['React', 'JavaScript', 'CSS'],
+    budget: 3500,
+    deadline: new Date(Date.now() + 10 * 86400000).toISOString().split('T')[0],
+    deliverables: 'GitHub repository or CodeSandbox URL with reusable component code, sample mock data integration, and README usage guide.',
+    vacancies: 1,
+    status: 'Open',
+    created_at: new Date(Date.now() - 2 * 86400000).toISOString(),
+  },
+  {
+    id: 1003,
+    recruiter_id: 1,
+    company_name: 'Spy Tech',
+    recruiter_name: 'Gurpreet Singh',
+    recruiter_email: 'gurpreet@tech.example',
+    title: 'Campus Hackathon Promo Reel',
+    description: 'Edit a 45-second high-energy vertical video for social media channels using provided raw speaker clips, b-roll footage, animated titles, and upbeat royalty-free music.',
+    category: 'Video & Media',
+    skills: ['Video Editing', 'Premiere Pro', 'CapCut'],
+    budget: 1800,
+    deadline: new Date(Date.now() + 5 * 86400000).toISOString().split('T')[0],
+    deliverables: '1080x1920 MP4 file under 60MB with synced captions and clean audio transitions.',
+    vacancies: 2,
+    status: 'Open',
+    created_at: new Date(Date.now() - 1 * 86400000).toISOString(),
+  },
+  {
+    id: 1004,
+    recruiter_id: 1,
+    company_name: 'Spy Tech',
+    recruiter_name: 'Gurpreet Singh',
+    recruiter_email: 'gurpreet@tech.example',
+    title: 'Technical Guide: Modern React 19 State Patterns',
+    description: 'Write an engaging, clear 1200-word developer guide explaining React 19 Actions and useActionState with practical examples that college students can learn from quickly.',
+    category: 'Writing',
+    skills: ['Technical Writing', 'React', 'Documentation'],
+    budget: 1500,
+    deadline: new Date(Date.now() + 12 * 86400000).toISOString().split('T')[0],
+    deliverables: 'Markdown file or Google Doc link with code snippets, formatted headings, and a 2-line summary.',
+    vacancies: 1,
+    status: 'Open',
+    created_at: new Date(Date.now() - 4 * 86400000).toISOString(),
+  },
+];
+
+const INITIAL_PROPOSALS = [
+  {
+    id: 2001,
+    gig_id: 1002,
+    gig_title: 'Interactive React Data Filter Component',
+    student_id: 1,
+    student_name: 'Rahul Sharma',
+    student_email: 'rahul@example.com',
+    student_college: 'Chitkara University, Punjab Campus',
+    student_course: 'BCA',
+    pitch: 'I have developed modular React interfaces for campus projects with clean hook architecture and responsive CSS. I can build this accessible filter component with test examples within 2 days.',
+    proposed_price: 3200,
+    estimated_time: '2 days',
+    portfolio_links: 'https://github.com/rahul-sharma/campus-event-finder',
+    status: 'Submitted',
+    agreed_amount: 3200,
+    payment_status: 'Agreed',
+    payment_reference: 'PAY-GIG-2001-A1',
+    deliverables: null,
+    created_at: new Date(Date.now() - 86400000).toISOString(),
+  },
+];
+
+const INITIAL_GIG_REVIEWS = [
+  {
+    id: 3001,
+    gig_id: 1001,
+    reviewer_id: 1,
+    reviewer_name: 'Gurpreet Singh',
+    reviewer_role: 'Recruiter',
+    reviewee_id: 21,
+    reviewee_role: 'Student',
+    rating: 5,
+    comment: 'Outstanding attention to detail on the Figma design system. Delivered well before the deadline!',
+    created_at: new Date(Date.now() - 8 * 86400000).toISOString(),
+  },
+];
+
+const loadStoredGigs = () => {
+  try {
+    const raw = localStorage.getItem('kairos_micro_gigs');
+    if (raw) return JSON.parse(raw);
+  } catch { }
+  return [...INITIAL_GIGS];
+};
+
+const saveStoredGigs = (items) => {
+  try {
+    localStorage.setItem('kairos_micro_gigs', JSON.stringify(items));
+    window.dispatchEvent(new Event('kairos_gigs_updated'));
+  } catch { }
+};
+
+const loadStoredProposals = () => {
+  try {
+    const raw = localStorage.getItem('kairos_gig_proposals');
+    if (raw) return JSON.parse(raw);
+  } catch { }
+  return [...INITIAL_PROPOSALS];
+};
+
+const saveStoredProposals = (items) => {
+  try {
+    localStorage.setItem('kairos_gig_proposals', JSON.stringify(items));
+    window.dispatchEvent(new Event('kairos_proposals_updated'));
+    window.dispatchEvent(new Event('kairos_gigs_updated'));
+  } catch { }
+};
+
+const loadStoredReviews = () => {
+  try {
+    const raw = localStorage.getItem('kairos_gig_reviews');
+    if (raw) return JSON.parse(raw);
+  } catch { }
+  return [...INITIAL_GIG_REVIEWS];
+};
+
+const saveStoredReviews = (items) => {
+  try {
+    localStorage.setItem('kairos_gig_reviews', JSON.stringify(items));
+    window.dispatchEvent(new Event('kairos_reviews_updated'));
+  } catch { }
+};
+
+const isHiredProposal = (p) =>
+  Boolean(p) && (
+    p.status === 'Accepted' ||
+    p.status === 'In Progress' ||
+    p.status === 'Revision Requested' ||
+    p.status === 'Completed' ||
+    (p.status === 'Submitted' && Boolean(p.deliverables))
+  );
+
+const loadStoredMasterSkills = () => {
+  try {
+    const raw = localStorage.getItem('kairos_master_skills');
+    if (raw) return JSON.parse(raw);
+  } catch { }
+  return INITIAL_MASTER_SKILLS.map((s) => ({ ...s }));
+};
+
+const saveStoredMasterSkills = (items) => {
+  try {
+    localStorage.setItem('kairos_master_skills', JSON.stringify(items));
+  } catch { }
+};
+
+const loadStoredSkillRelationships = () => {
+  try {
+    const raw = localStorage.getItem('kairos_skill_relationships');
+    if (raw) return JSON.parse(raw);
+  } catch { }
+  return INITIAL_SKILL_RELATIONSHIPS.map((r) => ({ ...r }));
+};
+
+const saveStoredSkillRelationships = (items) => {
+  try {
+    localStorage.setItem('kairos_skill_relationships', JSON.stringify(items));
+  } catch { }
+};
+
+const loadStoredStudentSkills = () => {
+  try {
+    const raw = localStorage.getItem('kairos_student_skills');
+    if (raw) return JSON.parse(raw);
+  } catch { }
+  return INITIAL_STUDENT_SKILLS.map((s) => ({ ...s }));
+};
+
+const saveStoredStudentSkills = (items) => {
+  try {
+    localStorage.setItem('kairos_student_skills', JSON.stringify(items));
+    window.dispatchEvent(new Event('kairos_constellation_updated'));
+  } catch { }
+};
+
+const loadStoredSkillEvidence = () => {
+  try {
+    const raw = localStorage.getItem('kairos_skill_evidence');
+    if (raw) return JSON.parse(raw);
+  } catch { }
+  return INITIAL_SKILL_EVIDENCE.map((e) => ({ ...e }));
+};
+
+const saveStoredSkillEvidence = (items) => {
+  try {
+    localStorage.setItem('kairos_skill_evidence', JSON.stringify(items));
+    window.dispatchEvent(new Event('kairos_constellation_updated'));
+  } catch { }
+};
+
+const loadStoredSkillHistory = () => {
+  try {
+    const raw = localStorage.getItem('kairos_skill_history');
+    if (raw) return JSON.parse(raw);
+  } catch { }
+  return INITIAL_SKILL_HISTORY.map((h) => ({ ...h }));
+};
+
+const saveStoredSkillHistory = (items) => {
+  try {
+    localStorage.setItem('kairos_skill_history', JSON.stringify(items));
+  } catch { }
+};
+
+const normalizeSkillName = (name) => (name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+const recomputeStudentSkillStatus = (studentSkill, evidenceList) => {
+  const skillEvidence = evidenceList.filter(
+    (e) => Number(e.student_id) === Number(studentSkill.student_id) && Number(e.skill_id) === Number(studentSkill.skill_id)
+  );
+  const hasVerified = skillEvidence.some((e) => e.verification_status === 'Verified');
+  if (hasVerified) return 'verified';
+  const hasActiveEvidence = skillEvidence.some(
+    (e) => e.verification_status === 'Pending review' || e.verification_status === 'Self-submitted'
+  );
+  if (studentSkill.status === 'verified' && !hasVerified) {
+    return hasActiveEvidence ? 'developing' : 'discovered';
+  }
+  if (hasActiveEvidence && studentSkill.status === 'discovered') {
+    return 'developing';
+  }
+  return studentSkill.status || 'discovered';
+};
+
+const appendSkillHistory = (historyList, { studentId, skillId, skillName, eventType, summary }) => {
+  const entry = {
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    student_id: Number(studentId),
+    skill_id: Number(skillId),
+    skill_name: skillName,
+    event_type: eventType,
+    summary,
+    created_at: new Date().toISOString(),
+  };
+  const updated = [entry, ...historyList].slice(0, 100);
+  saveStoredSkillHistory(updated);
+  return updated;
+};
+
+const syncStudentPortfolioSkillsList = (studentId, currentMasterSkills, currentStudentSkills) => {
+  const allStudents = loadStoredStudents();
+  const target = allStudents.find((s) => Number(s.id) === Number(studentId));
+  if (!target) return;
+  const masterMap = new Map(currentMasterSkills.map((m) => [Number(m.id), m.name]));
+  const ownedNames = currentStudentSkills
+    .filter((ss) => Number(ss.student_id) === Number(studentId))
+    .map((ss) => masterMap.get(Number(ss.skill_id)))
+    .filter(Boolean);
+  target.skills = ownedNames;
+  saveStoredStudents(allStudents);
+  students = allStudents;
+};
+
+const computeCustomSkillCoordinates = (category, existingSkills) => {
+  const categoryCenters = {
+    Development: { x: 260, y: 260 },
+    Design: { x: 720, y: 175 },
+    Communication: { x: 760, y: 410 },
+    Collaboration: { x: 640, y: 505 },
+    'Data & Analytics': { x: 205, y: 515 },
+  };
+  const center = categoryCenters[category] || { x: 480, y: 310 };
+  const sameCategoryCount = existingSkills.filter((s) => s.category === category).length;
+  const angle = (sameCategoryCount * 1.15) % (Math.PI * 2);
+  const radius = 55 + ((sameCategoryCount % 3) * 32);
+  return {
+    x: Math.max(70, Math.min(930, Math.round(center.x + Math.cos(angle) * radius))),
+    y: Math.max(65, Math.min(565, Math.round(center.y + Math.sin(angle) * radius))),
+  };
+};
 
 const loadStoredApplications = () => {
   try {
@@ -296,6 +609,14 @@ let applications = loadStoredApplications();
 let savedJobs = [];
 let skillSessions = loadStoredSessions();
 let sessionBookings = loadStoredBookings();
+let microGigs = loadStoredGigs();
+let gigProposals = loadStoredProposals();
+let gigReviews = loadStoredReviews();
+let masterSkills = loadStoredMasterSkills();
+let skillRelationships = loadStoredSkillRelationships();
+let studentSkills = loadStoredStudentSkills();
+let skillEvidence = loadStoredSkillEvidence();
+let skillHistory = loadStoredSkillHistory();
 
 const asyncWrap = (fn) =>
   new Promise((resolve, reject) => {
@@ -621,20 +942,72 @@ const mockApi = {
       students = loadStoredStudents();
       const student = students.find((item) => Number(item.id) === Number(studentId));
       if (!student) throw new Error('Student profile not found.');
+
+      // Deduplicate portfolio skills cleanly
+      const seen = new Set();
+      const uniqueSkills = [];
+      (Array.isArray(portfolio.skills) ? portfolio.skills : []).forEach((rawSkill) => {
+        const trimmed = (rawSkill || '').trim();
+        const key = normalizeSkillName(trimmed);
+        if (trimmed && !seen.has(key)) {
+          seen.add(key);
+          uniqueSkills.push(trimmed);
+        }
+      });
+
       const cleanBio = portfolio.bio.trim();
       const cleanResumeLabel = portfolio.resumeLabel.trim();
       student.bio = cleanBio;
-      student.skills = portfolio.skills;
+      student.skills = uniqueSkills;
       student.resume_label = cleanResumeLabel;
       student.projects = portfolio.projects;
       saveStoredStudents(students);
       await savePortfolioRecord(student.id, {
         bio: cleanBio,
-        skills: portfolio.skills,
+        skills: uniqueSkills,
         resumeLabel: cleanResumeLabel,
         projects: portfolio.projects,
         ...(portfolio.profileImage !== undefined ? { profileImage: portfolio.profileImage } : {}),
       });
+
+      // Sync portfolio skills into Skill Constellation without losing existing evidence/statuses
+      masterSkills = loadStoredMasterSkills();
+      studentSkills = loadStoredStudentSkills();
+      const nowIso = new Date().toISOString();
+
+      uniqueSkills.forEach((skillName) => {
+        const norm = normalizeSkillName(skillName);
+        let master = masterSkills.find((m) => normalizeSkillName(m.name) === norm);
+        if (!master) {
+          const coords = computeCustomSkillCoordinates('Development', masterSkills);
+          master = {
+            id: Date.now() + Math.floor(Math.random() * 1000),
+            name: skillName,
+            category: 'Development',
+            description: 'Custom skill added via student portfolio.',
+            x: coords.x,
+            y: coords.y,
+          };
+          masterSkills.push(master);
+          saveStoredMasterSkills(masterSkills);
+        }
+        const exists = studentSkills.some(
+          (ss) => Number(ss.student_id) === Number(studentId) && Number(ss.skill_id) === Number(master.id)
+        );
+        if (!exists) {
+          studentSkills.push({
+            id: Date.now() + Math.floor(Math.random() * 1000),
+            student_id: Number(studentId),
+            skill_id: master.id,
+            status: 'discovered',
+            self_note: '',
+            added_at: nowIso,
+            updated_at: nowIso,
+          });
+        }
+      });
+      saveStoredStudentSkills(studentSkills);
+
       return { success: true };
     }),
 
@@ -1305,6 +1678,1133 @@ const mockApi = {
       return { message: 'Booking cancelled.', refund: booking?.refund || null };
     }),
 
+  // Micro-Gigs Marketplace Actions
+  getGigs: async ({ search = '', category = 'All', skill = '', minBudget, maxBudget, status = 'All', studentId } = {}) =>
+    asyncWrap(() => {
+      microGigs = loadStoredGigs();
+      recruiters = loadStoredRecruiters();
+      gigProposals = loadStoredProposals();
+
+      let results = [...microGigs];
+
+      if (category && category !== 'All') {
+        results = results.filter((g) => g.category.toLowerCase() === category.toLowerCase());
+      }
+
+      if (status && status !== 'All') {
+        results = results.filter((g) => g.status.toLowerCase() === status.toLowerCase());
+      }
+
+      if (skill && skill.trim()) {
+        const sLower = skill.trim().toLowerCase();
+        results = results.filter((g) => Array.isArray(g.skills) && g.skills.some((sk) => sk.toLowerCase().includes(sLower)));
+      }
+
+      if (minBudget !== undefined && minBudget !== null && minBudget !== '') {
+        results = results.filter((g) => Number(g.budget) >= Number(minBudget));
+      }
+
+      if (maxBudget !== undefined && maxBudget !== null && maxBudget !== '') {
+        results = results.filter((g) => Number(g.budget) <= Number(maxBudget));
+      }
+
+      if (search && search.trim()) {
+        const q = search.trim().toLowerCase();
+        results = results.filter((g) =>
+          `${g.title} ${g.description} ${g.category} ${(g.skills || []).join(' ')} ${g.company_name || ''} ${g.deliverables || ''}`
+            .toLowerCase()
+            .includes(q)
+        );
+      }
+
+      return results.map((gig) => {
+        const recruiter = recruiters.find((r) => Number(r.recruiter_id) === Number(gig.recruiter_id)) || {};
+        const gigProps = gigProposals.filter((p) => Number(p.gig_id) === Number(gig.id));
+        const hasApplied = studentId ? gigProps.some((p) => Number(p.student_id) === Number(studentId)) : false;
+        const myProposal = studentId ? gigProps.find((p) => Number(p.student_id) === Number(studentId)) : null;
+
+        return {
+          ...gig,
+          company_name: recruiter.company_name || gig.company_name || 'Verified Company',
+          recruiter_name: recruiter.full_name || gig.recruiter_name || 'Recruiter',
+          recruiter_email: recruiter.email || gig.recruiter_email || '',
+          proposal_count: gigProps.length,
+          accepted_count: gigProps.filter(isHiredProposal).length,
+          has_applied: hasApplied,
+          my_proposal: myProposal,
+        };
+      });
+    }),
+
+  getGigById: async (gigId, studentId) =>
+    asyncWrap(() => {
+      microGigs = loadStoredGigs();
+      recruiters = loadStoredRecruiters();
+      gigProposals = loadStoredProposals();
+      gigReviews = loadStoredReviews();
+
+      const gig = microGigs.find((g) => Number(g.id) === Number(gigId));
+      if (!gig) return null;
+
+      const recruiter = recruiters.find((r) => Number(r.recruiter_id) === Number(gig.recruiter_id)) || {};
+      const gigProps = gigProposals.filter((p) => Number(p.gig_id) === Number(gig.id));
+      const myProposal = studentId ? gigProps.find((p) => Number(p.student_id) === Number(studentId)) : null;
+      const reviews = gigReviews.filter((r) => Number(r.gig_id) === Number(gig.id));
+
+      return {
+        ...gig,
+        company_name: recruiter.company_name || gig.company_name || 'Verified Company',
+        recruiter_name: recruiter.full_name || gig.recruiter_name || 'Recruiter',
+        recruiter_email: recruiter.email || gig.recruiter_email || '',
+        proposal_count: gigProps.length,
+        accepted_count: gigProps.filter(isHiredProposal).length,
+        my_proposal: myProposal,
+        reviews,
+      };
+    }),
+
+  createGig: async (gigData) =>
+    asyncWrap(() => {
+      microGigs = loadStoredGigs();
+      recruiters = loadStoredRecruiters();
+      const { recruiterId, title, description, category, skills, budget, deadline, deliverables, vacancies } = gigData;
+
+      if (!title || !description || !category || !budget || !deadline || !deliverables) {
+        throw new Error('Please fill in all required fields.');
+      }
+
+      const recruiter = recruiters.find((r) => Number(r.recruiter_id) === Number(recruiterId)) || {};
+      const parsedVacancies = vacancies ? Math.max(1, Number(vacancies)) : 1;
+      const parsedBudget = Math.max(100, Number(budget));
+
+      const newGig = {
+        id: Date.now(),
+        recruiter_id: Number(recruiterId),
+        company_name: recruiter.company_name || 'Company',
+        recruiter_name: recruiter.full_name || 'Hiring Lead',
+        recruiter_email: recruiter.email || '',
+        title: title.trim(),
+        description: description.trim(),
+        category: category.trim(),
+        skills: Array.isArray(skills)
+          ? skills.map((s) => s.trim()).filter(Boolean)
+          : typeof skills === 'string'
+            ? skills.split(',').map((s) => s.trim()).filter(Boolean)
+            : [],
+        budget: parsedBudget,
+        deadline: deadline.trim(),
+        deliverables: deliverables.trim(),
+        vacancies: parsedVacancies,
+        status: 'Open',
+        created_at: new Date().toISOString(),
+      };
+
+      microGigs.unshift(newGig);
+      saveStoredGigs(microGigs);
+      return { ...newGig };
+    }),
+
+  updateGigStatus: async (gigId, recruiterId, status) =>
+    asyncWrap(() => {
+      microGigs = loadStoredGigs();
+      const gig = microGigs.find((g) => Number(g.id) === Number(gigId));
+      if (!gig || Number(gig.recruiter_id) !== Number(recruiterId)) {
+        throw new Error('Gig not found or permission denied.');
+      }
+      gig.status = status;
+      saveStoredGigs(microGigs);
+      return { ...gig };
+    }),
+
+  deleteGig: async (gigId, recruiterId) =>
+    asyncWrap(() => {
+      microGigs = loadStoredGigs();
+      const gig = microGigs.find((g) => Number(g.id) === Number(gigId));
+      if (!gig || Number(gig.recruiter_id) !== Number(recruiterId)) {
+        throw new Error('Gig not found or permission denied.');
+      }
+      microGigs = microGigs.filter((g) => Number(g.id) !== Number(gigId));
+      saveStoredGigs(microGigs);
+
+      gigProposals = loadStoredProposals();
+      gigProposals = gigProposals.filter((p) => Number(p.gig_id) !== Number(gigId));
+      saveStoredProposals(gigProposals);
+
+      return { message: 'Gig deleted.' };
+    }),
+
+  getRecruiterGigs: async (recruiterId) =>
+    asyncWrap(() => {
+      microGigs = loadStoredGigs();
+      gigProposals = loadStoredProposals();
+      recruiters = loadStoredRecruiters();
+
+      const recruiter = recruiters.find((r) => Number(r.recruiter_id) === Number(recruiterId)) || {};
+
+      return microGigs
+        .filter((g) => Number(g.recruiter_id) === Number(recruiterId))
+        .map((gig) => {
+          const props = gigProposals.filter((p) => Number(p.gig_id) === Number(gig.id));
+          return {
+            ...gig,
+            company_name: recruiter.company_name || gig.company_name || 'Verified Company',
+            proposal_count: props.length,
+            accepted_count: props.filter(isHiredProposal).length,
+            pending_proposals: props.filter((p) => p.status === 'Submitted' && !p.deliverables).length,
+            proposals: props,
+          };
+        });
+    }),
+
+  submitGigProposal: async ({ gigId, studentId, pitch, proposedPrice, estimatedTime, portfolioLinks }) =>
+    asyncWrap(() => {
+      microGigs = loadStoredGigs();
+      gigProposals = loadStoredProposals();
+      students = loadStoredStudents();
+
+      const gig = microGigs.find((g) => Number(g.id) === Number(gigId));
+      if (!gig) throw new Error('Gig not found.');
+      if (gig.status === 'Cancelled' || gig.status === 'Completed') {
+        throw new Error('This gig is no longer accepting proposals.');
+      }
+
+      const student = students.find((s) => Number(s.id) === Number(studentId));
+      if (!student) throw new Error('Student profile not found.');
+
+      const existing = gigProposals.find(
+        (p) => Number(p.gig_id) === Number(gigId) && Number(p.student_id) === Number(studentId)
+      );
+      if (existing && existing.status !== 'Withdrawn' && existing.status !== 'Rejected') {
+        throw new Error('You have already submitted a proposal for this gig.');
+      }
+
+      if (!pitch || !pitch.trim()) throw new Error('Please include your pitch or cover note.');
+      if (!proposedPrice || Number(proposedPrice) <= 0) throw new Error('Please propose a valid price.');
+      if (!estimatedTime || !estimatedTime.trim()) throw new Error('Please provide estimated completion time.');
+
+      const newProposal = {
+        id: Date.now(),
+        gig_id: Number(gigId),
+        gig_title: gig.title,
+        student_id: Number(studentId),
+        student_name: student.full_name || 'Student',
+        student_email: student.email || '',
+        student_college: student.college || '',
+        student_course: student.course || '',
+        pitch: pitch.trim(),
+        proposed_price: Number(proposedPrice),
+        estimated_time: estimatedTime.trim(),
+        portfolio_links: (portfolioLinks || '').trim(),
+        status: 'Submitted',
+        agreed_amount: Number(proposedPrice),
+        payment_status: 'Agreed',
+        payment_reference: `PAY-GIG-${Date.now().toString(36).toUpperCase()}`,
+        deliverables: null,
+        created_at: new Date().toISOString(),
+      };
+
+      if (existing) {
+        Object.assign(existing, newProposal);
+      } else {
+        gigProposals.unshift(newProposal);
+      }
+      saveStoredProposals(gigProposals);
+      return { ...newProposal };
+    }),
+
+  getGigProposals: async (gigId, recruiterId) =>
+    asyncWrap(() => {
+      microGigs = loadStoredGigs();
+      gigProposals = loadStoredProposals();
+      students = loadStoredStudents();
+
+      const gig = microGigs.find((g) => Number(g.id) === Number(gigId));
+      if (!gig || Number(gig.recruiter_id) !== Number(recruiterId)) {
+        throw new Error('Gig not found or permission denied.');
+      }
+
+      return gigProposals
+        .filter((p) => Number(p.gig_id) === Number(gigId))
+        .map((p) => {
+          const student = students.find((s) => Number(s.id) === Number(p.student_id)) || {};
+          return {
+            ...p,
+            student_bio: student.bio || '',
+            student_skills: student.skills || [],
+          };
+        });
+    }),
+
+  getStudentProposals: async (studentId) =>
+    asyncWrap(() => {
+      gigProposals = loadStoredProposals();
+      microGigs = loadStoredGigs();
+      recruiters = loadStoredRecruiters();
+
+      return gigProposals
+        .filter((p) => Number(p.student_id) === Number(studentId))
+        .map((p) => {
+          const gig = microGigs.find((g) => Number(g.id) === Number(p.gig_id)) || {};
+          const recruiter = recruiters.find((r) => Number(r.recruiter_id) === Number(gig.recruiter_id)) || {};
+          return {
+            ...p,
+            gig: {
+              ...gig,
+              company_name: recruiter.company_name || gig.company_name || 'Verified Company',
+              recruiter_name: recruiter.full_name || gig.recruiter_name || 'Recruiter',
+            },
+          };
+        });
+    }),
+
+  updateProposalStatus: async (proposalId, recruiterId, newStatus) =>
+    asyncWrap(() => {
+      gigProposals = loadStoredProposals();
+      microGigs = loadStoredGigs();
+
+      const proposal = gigProposals.find((p) => Number(p.id) === Number(proposalId));
+      if (!proposal) throw new Error('Proposal not found.');
+
+      const gig = microGigs.find((g) => Number(g.id) === Number(proposal.gig_id));
+      if (!gig || Number(gig.recruiter_id) !== Number(recruiterId)) {
+        throw new Error('Permission denied.');
+      }
+
+      if (proposal.status === 'Completed' || proposal.status === 'Cancelled') {
+        throw new Error(`Proposal is already ${proposal.status.toLowerCase()}.`);
+      }
+
+      if (newStatus === 'Accepted') {
+        const otherAcceptedCount = gigProposals.filter(
+          (p) => Number(p.gig_id) === Number(gig.id) && Number(p.id) !== Number(proposal.id) && isHiredProposal(p)
+        ).length;
+
+        const maxVacancies = gig.vacancies !== undefined ? Number(gig.vacancies) : 1;
+        if (otherAcceptedCount >= maxVacancies) {
+          throw new Error('All vacancies for this gig have already been filled.');
+        }
+
+        proposal.status = 'Accepted';
+        proposal.agreed_amount = proposal.proposed_price || gig.budget;
+        proposal.payment_status = 'Agreed';
+
+        gig.status = 'In Progress';
+        saveStoredGigs(microGigs);
+      } else if (newStatus === 'Rejected') {
+        proposal.status = 'Rejected';
+      }
+
+      saveStoredProposals(gigProposals);
+      return { proposal, gig };
+    }),
+
+  submitGigDeliverable: async (proposalId, studentId, { notes, links, files = [] }) =>
+    asyncWrap(() => {
+      gigProposals = loadStoredProposals();
+      microGigs = loadStoredGigs();
+
+      const proposal = gigProposals.find((p) => Number(p.id) === Number(proposalId));
+      if (!proposal || Number(proposal.student_id) !== Number(studentId)) {
+        throw new Error('Proposal not found or permission denied.');
+      }
+
+      if (proposal.status !== 'Accepted' && proposal.status !== 'Revision Requested' && proposal.status !== 'In Progress') {
+        throw new Error('Deliverables can only be submitted for active accepted gigs.');
+      }
+
+      if ((!links || !links.trim()) && (!notes || !notes.trim()) && (!files || files.length === 0)) {
+        throw new Error('Please provide your deliverable link, file, or description.');
+      }
+
+      const existingRevisions = proposal.deliverables?.revisions || [];
+      const previousSubmissions = proposal.deliverables?.history || [];
+
+      if (proposal.deliverables) {
+        previousSubmissions.push({
+          notes: proposal.deliverables.notes,
+          links: proposal.deliverables.links,
+          files: proposal.deliverables.files,
+          submitted_at: proposal.deliverables.submitted_at,
+        });
+      }
+
+      proposal.deliverables = {
+        notes: (notes || '').trim(),
+        links: (links || '').trim(),
+        files: Array.isArray(files) ? files : [],
+        submitted_at: new Date().toISOString(),
+        revisions: existingRevisions,
+        history: previousSubmissions,
+      };
+
+      proposal.status = 'Submitted';
+
+      const gig = microGigs.find((g) => Number(g.id) === Number(proposal.gig_id));
+      if (gig) {
+        gig.status = 'Submitted';
+        saveStoredGigs(microGigs);
+      }
+
+      saveStoredProposals(gigProposals);
+      return { proposal, gig };
+    }),
+
+  reviewGigDeliverable: async (proposalId, recruiterId, { action, feedbackNotes }) =>
+    asyncWrap(() => {
+      gigProposals = loadStoredProposals();
+      microGigs = loadStoredGigs();
+
+      const proposal = gigProposals.find((p) => Number(p.id) === Number(proposalId));
+      if (!proposal) throw new Error('Proposal not found.');
+
+      const gig = microGigs.find((g) => Number(g.id) === Number(proposal.gig_id));
+      if (!gig || Number(gig.recruiter_id) !== Number(recruiterId)) {
+        throw new Error('Permission denied.');
+      }
+
+      if (action === 'Revision') {
+        if (!feedbackNotes || !feedbackNotes.trim()) {
+          throw new Error('Please provide specific feedback for the revision request.');
+        }
+        if (!proposal.deliverables) {
+          proposal.deliverables = { revisions: [] };
+        }
+        if (!proposal.deliverables.revisions) {
+          proposal.deliverables.revisions = [];
+        }
+        proposal.deliverables.revisions.push({
+          feedback: feedbackNotes.trim(),
+          requested_at: new Date().toISOString(),
+        });
+        proposal.status = 'Revision Requested';
+        gig.status = 'Revision Requested';
+      } else if (action === 'Approve') {
+        proposal.status = 'Completed';
+        proposal.payment_status = 'Released';
+        proposal.payment_released_at = new Date().toISOString();
+        gig.status = 'Completed';
+      } else {
+        throw new Error('Invalid review action.');
+      }
+
+      saveStoredGigs(microGigs);
+      saveStoredProposals(gigProposals);
+      return { proposal, gig };
+    }),
+
+  releaseGigPayment: async (proposalId, recruiterId) =>
+    asyncWrap(() => {
+      gigProposals = loadStoredProposals();
+      microGigs = loadStoredGigs();
+
+      const proposal = gigProposals.find((p) => Number(p.id) === Number(proposalId));
+      if (!proposal) throw new Error('Proposal not found.');
+
+      const gig = microGigs.find((g) => Number(g.id) === Number(proposal.gig_id));
+      if (!gig || Number(gig.recruiter_id) !== Number(recruiterId)) {
+        throw new Error('Permission denied.');
+      }
+
+      proposal.payment_status = 'Released';
+      proposal.payment_released_at = new Date().toISOString();
+      saveStoredProposals(gigProposals);
+      return { proposal, message: 'Agreed payment marked as released.' };
+    }),
+
+  submitGigReview: async ({ gigId, reviewerId, reviewerRole, revieweeId, revieweeRole, rating, comment }) =>
+    asyncWrap(() => {
+      gigReviews = loadStoredReviews();
+      const parsedRating = Number(rating);
+      if (!parsedRating || parsedRating < 1 || parsedRating > 5) {
+        throw new Error('Rating must be between 1 and 5 stars.');
+      }
+      if (!comment || !comment.trim()) {
+        throw new Error('Please write a short review.');
+      }
+
+      const existing = gigReviews.find(
+        (r) => Number(r.gig_id) === Number(gigId) && Number(r.reviewer_id) === Number(reviewerId) && r.reviewer_role === reviewerRole
+      );
+      if (existing) {
+        existing.rating = parsedRating;
+        existing.comment = comment.trim();
+        existing.updated_at = new Date().toISOString();
+        saveStoredReviews(gigReviews);
+        return { ...existing };
+      }
+
+      students = loadStoredStudents();
+      recruiters = loadStoredRecruiters();
+
+      let reviewerName = 'User';
+      if (reviewerRole === 'Student') {
+        const s = students.find((st) => Number(st.id) === Number(reviewerId));
+        reviewerName = s?.full_name || 'Student';
+      } else {
+        const r = recruiters.find((rc) => Number(rc.recruiter_id) === Number(reviewerId));
+        reviewerName = r?.full_name || 'Recruiter';
+      }
+
+      const newReview = {
+        id: Date.now(),
+        gig_id: Number(gigId),
+        reviewer_id: Number(reviewerId),
+        reviewer_name: reviewerName,
+        reviewer_role: reviewerRole,
+        reviewee_id: Number(revieweeId),
+        reviewee_role: revieweeRole,
+        rating: parsedRating,
+        comment: comment.trim(),
+        created_at: new Date().toISOString(),
+      };
+
+      gigReviews.unshift(newReview);
+      saveStoredReviews(gigReviews);
+      return { ...newReview };
+    }),
+
+  getGigReviews: async (gigId) =>
+    asyncWrap(() => {
+      gigReviews = loadStoredReviews();
+      return gigReviews.filter((r) => Number(r.gig_id) === Number(gigId));
+    }),
+
+  withdrawGigProposal: async (proposalId, studentId) =>
+    asyncWrap(() => {
+      gigProposals = loadStoredProposals();
+      const proposal = gigProposals.find((p) => Number(p.id) === Number(proposalId));
+      if (!proposal || Number(proposal.student_id) !== Number(studentId)) {
+        throw new Error('Proposal not found or permission denied.');
+      }
+      if (proposal.status === 'Accepted' || proposal.status === 'Completed') {
+        throw new Error('Cannot withdraw a proposal that has been accepted or completed.');
+      }
+      proposal.status = 'Withdrawn';
+      saveStoredProposals(gigProposals);
+      return { message: 'Proposal withdrawn successfully.' };
+    }),
+
+  // Skill Constellation Actions
+  getSkillConstellation: async (studentId) =>
+    asyncWrap(() => {
+      masterSkills = loadStoredMasterSkills();
+      skillRelationships = loadStoredSkillRelationships();
+      studentSkills = loadStoredStudentSkills();
+      skillEvidence = loadStoredSkillEvidence();
+      skillHistory = loadStoredSkillHistory();
+      students = loadStoredStudents();
+
+      const student = students.find((s) => Number(s.id) === Number(studentId));
+      const myStudentSkills = studentSkills.filter((ss) => Number(ss.student_id) === Number(studentId));
+      const myEvidence = skillEvidence.filter((e) => Number(e.student_id) === Number(studentId));
+      const myHistory = skillHistory
+        .filter((h) => Number(h.student_id) === Number(studentId))
+        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+      const masterById = new Map(masterSkills.map((m) => [Number(m.id), m]));
+      const ownedSkillIds = new Set(myStudentSkills.map((ss) => Number(ss.skill_id)));
+
+      const skills = myStudentSkills
+        .map((ss) => {
+          const master = masterById.get(Number(ss.skill_id));
+          if (!master) return null;
+          const evidence = myEvidence
+            .filter((e) => Number(e.skill_id) === Number(ss.skill_id))
+            .sort((a, b) => new Date(b.submitted_at) - new Date(a.submitted_at));
+          const computedStatus = recomputeStudentSkillStatus(ss, myEvidence);
+          const verifiedCount = evidence.filter((e) => e.verification_status === 'Verified').length;
+          const pendingCount = evidence.filter((e) => e.verification_status === 'Pending review').length;
+
+          const relatedEdges = skillRelationships.filter(
+            (rel) => Number(rel.from_skill_id) === Number(master.id) || Number(rel.to_skill_id) === Number(master.id)
+          );
+          const relatedSkills = relatedEdges
+            .map((rel) => {
+              const isOutgoing = Number(rel.from_skill_id) === Number(master.id);
+              const targetId = isOutgoing ? Number(rel.to_skill_id) : Number(rel.from_skill_id);
+              const targetMaster = masterById.get(targetId);
+              if (!targetMaster) return null;
+              return {
+                id: targetMaster.id,
+                name: targetMaster.name,
+                category: targetMaster.category,
+                direction: isOutgoing ? 'leads_to' : 'builds_on',
+                relationship_type: rel.relationship_type,
+                label: rel.label,
+                is_owned: ownedSkillIds.has(targetId),
+              };
+            })
+            .filter(Boolean);
+
+          return {
+            student_skill_id: ss.id,
+            skill_id: master.id,
+            name: master.name,
+            category: master.category,
+            description: master.description,
+            x: master.x,
+            y: master.y,
+            status: computedStatus,
+            self_note: ss.self_note || '',
+            added_at: ss.added_at,
+            updated_at: ss.updated_at,
+            evidence,
+            verified_count: verifiedCount,
+            pending_count: pendingCount,
+            related_skills: relatedSkills,
+          };
+        })
+        .filter(Boolean);
+
+      // Build transparent rule-based "Explore Next" recommendations from predefined relationships
+      const recommendationMap = new Map();
+      skills.forEach((owned) => {
+        skillRelationships.forEach((rel) => {
+          if (Number(rel.from_skill_id) === Number(owned.skill_id)) {
+            const targetId = Number(rel.to_skill_id);
+            if (!ownedSkillIds.has(targetId)) {
+              const targetMaster = masterById.get(targetId);
+              if (!targetMaster) return;
+              const existing = recommendationMap.get(targetId);
+              const reason = `Unlocked from ${owned.name} (${rel.label})`;
+              if (!existing) {
+                recommendationMap.set(targetId, {
+                  skill_id: targetMaster.id,
+                  name: targetMaster.name,
+                  category: targetMaster.category,
+                  description: targetMaster.description,
+                  relationship_type: rel.relationship_type,
+                  reasons: [reason],
+                  matching_owned_skills: [owned.name],
+                });
+              } else if (!existing.matching_owned_skills.includes(owned.name)) {
+                existing.reasons.push(reason);
+                existing.matching_owned_skills.push(owned.name);
+              }
+            }
+          }
+        });
+      });
+
+      const recommendations = Array.from(recommendationMap.values())
+        .sort((a, b) => b.matching_owned_skills.length - a.matching_owned_skills.length)
+        .slice(0, 6);
+
+      // Compute transparent pathway progress
+      const ownedNamesSet = new Set(skills.map((s) => normalizeSkillName(s.name)));
+      const verifiedNamesSet = new Set(
+        skills.filter((s) => s.status === 'verified').map((s) => normalizeSkillName(s.name))
+      );
+
+      const pathways = PATHWAY_DEFINITIONS.map((pathway) => {
+        const steps = pathway.skillNames.map((name) => {
+          const master = masterSkills.find((m) => normalizeSkillName(m.name) === normalizeSkillName(name));
+          const ownedSkill = skills.find((s) => normalizeSkillName(s.name) === normalizeSkillName(name));
+          return {
+            skill_id: master?.id || null,
+            name,
+            owned: ownedNamesSet.has(normalizeSkillName(name)),
+            verified: verifiedNamesSet.has(normalizeSkillName(name)),
+            status: ownedSkill?.status || 'unadded',
+          };
+        });
+        const addedCount = steps.filter((s) => s.owned).length;
+        const verifiedCount = steps.filter((s) => s.verified).length;
+        return {
+          ...pathway,
+          steps,
+          total_steps: steps.length,
+          added_count: addedCount,
+          verified_count: verifiedCount,
+        };
+      });
+
+      const stats = {
+        totalSkills: skills.length,
+        verifiedSkills: skills.filter((s) => s.status === 'verified').length,
+        developingSkills: skills.filter((s) => s.status === 'developing').length,
+        discoveredSkills: skills.filter((s) => s.status === 'discovered').length,
+        totalEvidence: myEvidence.length,
+        verifiedEvidence: myEvidence.filter((e) => e.verification_status === 'Verified').length,
+        pendingVerificationEvidence: myEvidence.filter((e) => e.verification_status === 'Pending review').length,
+      };
+
+      return {
+        student: student
+          ? { id: student.id, name: student.full_name, course: student.course, college: student.college }
+          : { id: Number(studentId), name: 'Student' },
+        categories: SKILL_CATEGORIES,
+        evidenceTypes: EVIDENCE_TYPES,
+        masterSkills,
+        relationships: skillRelationships,
+        skills,
+        recommendations,
+        pathways,
+        recentEvidence: [...myEvidence].sort((a, b) => new Date(b.submitted_at) - new Date(a.submitted_at)).slice(0, 8),
+        history: myHistory.slice(0, 15),
+        stats,
+      };
+    }),
+
+  getAvailableEvidenceSources: async (studentId) =>
+    asyncWrap(() => {
+      students = loadStoredStudents();
+      microGigs = loadStoredGigs();
+      gigProposals = loadStoredProposals();
+      skillSessions = loadStoredSessions();
+      sessionBookings = loadStoredBookings();
+      applications = loadStoredApplications();
+      jobs = loadStoredJobs();
+
+      const student = students.find((s) => Number(s.id) === Number(studentId));
+      const projectSources = (Array.isArray(student?.projects) ? student.projects : []).map((proj) => ({
+        source_id: `project:${proj.title}`,
+        evidence_type: 'Project',
+        title: proj.title,
+        description: `${proj.stack ? `[${proj.stack}] ` : ''}${proj.description || ''}`.trim(),
+        reference_url: proj.repoUrl || proj.liveUrl || '',
+        auto_verified: false,
+        badge: 'Portfolio project · Starts Self-submitted',
+      }));
+
+      const completedGigSources = gigProposals
+        .filter((p) => Number(p.student_id) === Number(studentId) && p.status === 'Completed')
+        .map((p) => {
+          const gig = microGigs.find((g) => Number(g.id) === Number(p.gig_id)) || {};
+          return {
+            source_id: `gig:${p.gig_id}`,
+            evidence_type: 'Micro-Gig',
+            title: `Completed Micro-Gig: ${gig.title || p.gig_title}`,
+            description: `Approved deliverables for ${gig.company_name || 'Verified Employer'}. ${p.deliverables?.notes || ''}`.trim(),
+            reference_url: p.deliverables?.links || '',
+            auto_verified: true,
+            reviewer_name: gig.recruiter_name || 'Recruiter',
+            badge: 'Recruiter-approved Micro-Gig · Verified',
+          };
+        });
+
+      const hostedWorkshopSources = skillSessions
+        .filter((s) => Number(s.student_id) === Number(studentId))
+        .map((s) => ({
+          source_id: `session:${s.id}`,
+          evidence_type: 'Workshop',
+          title: `Hosted Workshop: ${s.title}`,
+          description: `${s.topic} (${s.level}) — ${s.description}`.trim(),
+          reference_url: s.meetingLink || '',
+          auto_verified: false,
+          badge: 'Hosted Skill Exchange · Starts Self-submitted',
+        }));
+
+      const attendedWorkshopSources = sessionBookings
+        .filter((b) => Number(b.student_id) === Number(studentId) && b.status !== 'Cancelled')
+        .map((b) => {
+          const sess = skillSessions.find((s) => Number(s.id) === Number(b.session_id)) || b.sessionSnapshot;
+          if (!sess || Number(sess.student_id) === Number(studentId)) return null;
+          return {
+            source_id: `booking:${b.session_id}`,
+            evidence_type: 'Workshop',
+            title: `Attended Workshop: ${sess.title}`,
+            description: `Completed peer session with ${sess.teacher} (${sess.topic}).`.trim(),
+            reference_url: sess.meetingLink || '',
+            auto_verified: false,
+            badge: 'Attended Skill Exchange · Starts Self-submitted',
+          };
+        })
+        .filter(Boolean);
+
+      const acceptedJobSources = applications
+        .filter((a) => Number(a.student_id) === Number(studentId) && a.status === 'Accepted')
+        .map((a) => {
+          const job = jobs.find((j) => Number(j.id) === Number(a.job_id)) || {};
+          return {
+            source_id: `job:${a.job_id}`,
+            evidence_type: 'Job Activity',
+            title: `Accepted Role: ${job.title || 'Part-time Role'}`,
+            description: `${job.work_type || ''} role${job.location ? ` at ${job.location}` : ''}.`.trim(),
+            reference_url: '',
+            auto_verified: false,
+            badge: 'Accepted Job · Starts Self-submitted',
+          };
+        });
+
+      return {
+        projects: projectSources,
+        microGigs: completedGigSources,
+        workshops: [...hostedWorkshopSources, ...attendedWorkshopSources],
+        jobs: acceptedJobSources,
+      };
+    }),
+
+  addStudentSkill: async ({ studentId, actor, skillId, customName, category, status = 'discovered', selfNote = '' }) =>
+    asyncWrap(() => {
+      if (!actor || actor.role !== 'Student' || Number(actor.id) !== Number(studentId)) {
+        throw new Error('Only the owning student can add skills to their constellation.');
+      }
+      masterSkills = loadStoredMasterSkills();
+      studentSkills = loadStoredStudentSkills();
+      skillHistory = loadStoredSkillHistory();
+
+      const validCategories = SKILL_CATEGORIES.map((c) => c.id);
+      let targetMaster = skillId ? masterSkills.find((m) => Number(m.id) === Number(skillId)) : null;
+
+      if (!targetMaster) {
+        const trimmedName = (customName || '').trim();
+        if (!trimmedName) throw new Error('Select a skill or enter a skill name.');
+        const normalized = normalizeSkillName(trimmedName);
+        targetMaster = masterSkills.find((m) => normalizeSkillName(m.name) === normalized);
+        if (!targetMaster) {
+          const chosenCat = validCategories.includes(category) ? category : 'Development';
+          const coords = computeCustomSkillCoordinates(chosenCat, masterSkills);
+          targetMaster = {
+            id: Date.now() + Math.floor(Math.random() * 1000),
+            name: trimmedName,
+            category: chosenCat,
+            description: `Student-added skill in ${chosenCat}.`,
+            x: coords.x,
+            y: coords.y,
+          };
+          masterSkills.push(targetMaster);
+          saveStoredMasterSkills(masterSkills);
+        }
+      }
+
+      const duplicate = studentSkills.some(
+        (ss) => Number(ss.student_id) === Number(studentId) && Number(ss.skill_id) === Number(targetMaster.id)
+      );
+      if (duplicate) {
+        throw new Error(`"${targetMaster.name}" is already in your Skill Constellation.`);
+      }
+
+      const safeStatus = status === 'developing' ? 'developing' : 'discovered';
+      const nowIso = new Date().toISOString();
+      const newRecord = {
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        student_id: Number(studentId),
+        skill_id: Number(targetMaster.id),
+        status: safeStatus,
+        self_note: (selfNote || '').trim(),
+        added_at: nowIso,
+        updated_at: nowIso,
+      };
+      studentSkills.push(newRecord);
+      saveStoredStudentSkills(studentSkills);
+      syncStudentPortfolioSkillsList(studentId, masterSkills, studentSkills);
+      appendSkillHistory(skillHistory, {
+        studentId,
+        skillId: targetMaster.id,
+        skillName: targetMaster.name,
+        eventType: 'skill_added',
+        summary: `Added ${targetMaster.name} (${targetMaster.category}) as ${safeStatus}.`,
+      });
+
+      return { ...newRecord, name: targetMaster.name, category: targetMaster.category };
+    }),
+
+  updateStudentSkill: async ({ studentId, skillId, actor, status, selfNote, category }) =>
+    asyncWrap(() => {
+      if (!actor || actor.role !== 'Student' || Number(actor.id) !== Number(studentId)) {
+        throw new Error('Only the owning student can update their skill details.');
+      }
+      masterSkills = loadStoredMasterSkills();
+      studentSkills = loadStoredStudentSkills();
+      skillEvidence = loadStoredSkillEvidence();
+      skillHistory = loadStoredSkillHistory();
+
+      const record = studentSkills.find(
+        (ss) => Number(ss.student_id) === Number(studentId) && Number(ss.skill_id) === Number(skillId)
+      );
+      if (!record) throw new Error('Skill not found in your constellation.');
+
+      const master = masterSkills.find((m) => Number(m.id) === Number(skillId));
+      const myEvidence = skillEvidence.filter(
+        (e) => Number(e.student_id) === Number(studentId) && Number(e.skill_id) === Number(skillId)
+      );
+      const hasVerified = myEvidence.some((e) => e.verification_status === 'Verified');
+
+      if (status !== undefined) {
+        if (status === 'verified' && !hasVerified) {
+          throw new Error('A skill becomes verified only when at least one supporting evidence record is verified.');
+        }
+        if (hasVerified) {
+          record.status = 'verified';
+        } else if (status === 'discovered' || status === 'developing') {
+          record.status = status;
+        }
+      }
+
+      if (selfNote !== undefined) {
+        record.self_note = (selfNote || '').trim();
+      }
+
+      if (category !== undefined && master && Number(master.id) > 100) {
+        const validCategories = SKILL_CATEGORIES.map((c) => c.id);
+        if (validCategories.includes(category)) {
+          master.category = category;
+          saveStoredMasterSkills(masterSkills);
+        }
+      }
+
+      record.updated_at = new Date().toISOString();
+      saveStoredStudentSkills(studentSkills);
+
+      appendSkillHistory(skillHistory, {
+        studentId,
+        skillId,
+        skillName: master?.name || 'Skill',
+        eventType: 'skill_updated',
+        summary: `Updated ${master?.name || 'skill'} (${record.status}).`,
+      });
+
+      return { ...record };
+    }),
+
+  removeStudentSkill: async ({ studentId, skillId, actor }) =>
+    asyncWrap(() => {
+      if (!actor || actor.role !== 'Student' || Number(actor.id) !== Number(studentId)) {
+        throw new Error('Only the owning student can remove skills from their constellation.');
+      }
+      masterSkills = loadStoredMasterSkills();
+      studentSkills = loadStoredStudentSkills();
+      skillEvidence = loadStoredSkillEvidence();
+      skillHistory = loadStoredSkillHistory();
+
+      const exists = studentSkills.some(
+        (ss) => Number(ss.student_id) === Number(studentId) && Number(ss.skill_id) === Number(skillId)
+      );
+      if (!exists) throw new Error('Skill not found in your constellation.');
+
+      const master = masterSkills.find((m) => Number(m.id) === Number(skillId));
+      studentSkills = studentSkills.filter(
+        (ss) => !(Number(ss.student_id) === Number(studentId) && Number(ss.skill_id) === Number(skillId))
+      );
+      skillEvidence = skillEvidence.filter(
+        (e) => !(Number(e.student_id) === Number(studentId) && Number(e.skill_id) === Number(skillId))
+      );
+
+      saveStoredStudentSkills(studentSkills);
+      saveStoredSkillEvidence(skillEvidence);
+      syncStudentPortfolioSkillsList(studentId, masterSkills, studentSkills);
+      appendSkillHistory(skillHistory, {
+        studentId,
+        skillId,
+        skillName: master?.name || 'Skill',
+        eventType: 'skill_removed',
+        summary: `Removed ${master?.name || 'skill'} from personal constellation.`,
+      });
+
+      return { message: 'Skill removed.' };
+    }),
+
+  addSkillEvidence: async ({
+    studentId,
+    skillId,
+    actor,
+    title,
+    evidenceType,
+    sourceId = '',
+    description = '',
+    referenceUrl = '',
+    requestVerification = false,
+  }) =>
+    asyncWrap(() => {
+      if (!actor || actor.role !== 'Student' || Number(actor.id) !== Number(studentId)) {
+        throw new Error('Only the owning student can submit skill evidence.');
+      }
+      if (!title || !title.trim()) throw new Error('Evidence title is required.');
+      if (!EVIDENCE_TYPES.includes(evidenceType)) throw new Error('Please choose a valid evidence type.');
+
+      masterSkills = loadStoredMasterSkills();
+      studentSkills = loadStoredStudentSkills();
+      skillEvidence = loadStoredSkillEvidence();
+      skillHistory = loadStoredSkillHistory();
+      gigProposals = loadStoredProposals();
+      microGigs = loadStoredGigs();
+
+      const studentSkill = studentSkills.find(
+        (ss) => Number(ss.student_id) === Number(studentId) && Number(ss.skill_id) === Number(skillId)
+      );
+      if (!studentSkill) throw new Error('Add this skill to your constellation before attaching evidence.');
+
+      if (sourceId) {
+        const duplicateLink = skillEvidence.some(
+          (e) => Number(e.student_id) === Number(studentId)
+            && Number(e.skill_id) === Number(skillId)
+            && e.source_id === sourceId
+        );
+        if (duplicateLink) {
+          throw new Error('This activity is already linked as evidence for this skill.');
+        }
+      }
+
+      let verificationStatus = requestVerification ? 'Pending review' : 'Self-submitted';
+      let reviewerId = null;
+      let reviewerName = '';
+      let reviewerRole = '';
+      let reviewerNote = '';
+      let reviewedAt = null;
+
+      // Only recruiter-approved Completed Micro-Gigs qualify as pre-verified gig evidence
+      if (evidenceType === 'Micro-Gig' && sourceId && sourceId.startsWith('gig:')) {
+        const gigIdNum = Number(sourceId.replace('gig:', ''));
+        const completedProposal = gigProposals.find(
+          (p) => Number(p.gig_id) === gigIdNum && Number(p.student_id) === Number(studentId) && p.status === 'Completed'
+        );
+        if (!completedProposal) {
+          throw new Error('Only completed and recruiter-approved Micro-Gigs can be linked as verified gig evidence.');
+        }
+        const gig = microGigs.find((g) => Number(g.id) === gigIdNum);
+        verificationStatus = 'Verified';
+        reviewerId = gig?.recruiter_id || null;
+        reviewerName = gig?.recruiter_name || 'Recruiter';
+        reviewerRole = 'Recruiter';
+        reviewerNote = 'Verified via approved Micro-Gig deliverable.';
+        reviewedAt = new Date().toISOString();
+      }
+
+      const nowIso = new Date().toISOString();
+      const newEvidence = {
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        student_id: Number(studentId),
+        skill_id: Number(skillId),
+        title: title.trim(),
+        evidence_type: evidenceType,
+        source_id: sourceId || '',
+        description: (description || '').trim(),
+        reference_url: (referenceUrl || '').trim(),
+        submitted_at: nowIso,
+        verification_status: verificationStatus,
+        reviewer_id: reviewerId,
+        reviewer_name: reviewerName,
+        reviewer_role: reviewerRole,
+        reviewer_note: reviewerNote,
+        reviewed_at: reviewedAt,
+      };
+
+      skillEvidence.unshift(newEvidence);
+      studentSkill.status = recomputeStudentSkillStatus(studentSkill, skillEvidence);
+      studentSkill.updated_at = nowIso;
+
+      saveStoredSkillEvidence(skillEvidence);
+      saveStoredStudentSkills(studentSkills);
+
+      const master = masterSkills.find((m) => Number(m.id) === Number(skillId));
+      appendSkillHistory(skillHistory, {
+        studentId,
+        skillId,
+        skillName: master?.name || 'Skill',
+        eventType: verificationStatus === 'Verified' ? 'evidence_verified' : 'evidence_added',
+        summary: `Added ${evidenceType} evidence "${newEvidence.title}" (${verificationStatus}) for ${master?.name || 'skill'}.`,
+      });
+
+      return newEvidence;
+    }),
+
+  requestEvidenceVerification: async ({ evidenceId, studentId, actor }) =>
+    asyncWrap(() => {
+      if (!actor || actor.role !== 'Student' || Number(actor.id) !== Number(studentId)) {
+        throw new Error('Only the owning student can request verification.');
+      }
+      skillEvidence = loadStoredSkillEvidence();
+      masterSkills = loadStoredMasterSkills();
+      skillHistory = loadStoredSkillHistory();
+
+      const item = skillEvidence.find((e) => Number(e.id) === Number(evidenceId));
+      if (!item || Number(item.student_id) !== Number(studentId)) {
+        throw new Error('Evidence record not found or permission denied.');
+      }
+      if (item.verification_status === 'Verified') {
+        throw new Error('This evidence is already verified.');
+      }
+      item.verification_status = 'Pending review';
+      item.reviewer_note = '';
+      saveStoredSkillEvidence(skillEvidence);
+
+      const master = masterSkills.find((m) => Number(m.id) === Number(item.skill_id));
+      appendSkillHistory(skillHistory, {
+        studentId,
+        skillId: item.skill_id,
+        skillName: master?.name || 'Skill',
+        eventType: 'verification_requested',
+        summary: `Requested verification for "${item.title}" (${master?.name || 'skill'}).`,
+      });
+
+      return { ...item };
+    }),
+
+  removeSkillEvidence: async ({ evidenceId, studentId, actor }) =>
+    asyncWrap(() => {
+      if (!actor || actor.role !== 'Student' || Number(actor.id) !== Number(studentId)) {
+        throw new Error('Only the owning student can remove their evidence.');
+      }
+      skillEvidence = loadStoredSkillEvidence();
+      studentSkills = loadStoredStudentSkills();
+
+      const item = skillEvidence.find((e) => Number(e.id) === Number(evidenceId));
+      if (!item || Number(item.student_id) !== Number(studentId)) {
+        throw new Error('Evidence record not found or permission denied.');
+      }
+
+      skillEvidence = skillEvidence.filter((e) => Number(e.id) !== Number(evidenceId));
+      const parentSkill = studentSkills.find(
+        (ss) => Number(ss.student_id) === Number(studentId) && Number(ss.skill_id) === Number(item.skill_id)
+      );
+      if (parentSkill) {
+        parentSkill.status = recomputeStudentSkillStatus(parentSkill, skillEvidence);
+        parentSkill.updated_at = new Date().toISOString();
+      }
+
+      saveStoredSkillEvidence(skillEvidence);
+      saveStoredStudentSkills(studentSkills);
+      return { message: 'Evidence removed.' };
+    }),
+
+  reviewSkillEvidence: async ({ evidenceId, reviewer, decision, note = '' }) =>
+    asyncWrap(() => {
+      if (!reviewer || reviewer.role !== 'Recruiter') {
+        throw new Error('Only an authorized recruiter can verify or reject skill evidence.');
+      }
+      if (decision !== 'Verified' && decision !== 'Rejected') {
+        throw new Error('Decision must be Verified or Rejected.');
+      }
+
+      skillEvidence = loadStoredSkillEvidence();
+      studentSkills = loadStoredStudentSkills();
+      masterSkills = loadStoredMasterSkills();
+      skillHistory = loadStoredSkillHistory();
+
+      const item = skillEvidence.find((e) => Number(e.id) === Number(evidenceId));
+      if (!item) throw new Error('Evidence record not found.');
+
+      item.verification_status = decision;
+      item.reviewer_id = Number(reviewer.id);
+      item.reviewer_name = reviewer.name || 'Recruiter';
+      item.reviewer_role = reviewer.role;
+      item.reviewer_note = (note || '').trim();
+      item.reviewed_at = new Date().toISOString();
+
+      const parentSkill = studentSkills.find(
+        (ss) => Number(ss.student_id) === Number(item.student_id) && Number(ss.skill_id) === Number(item.skill_id)
+      );
+      if (parentSkill) {
+        parentSkill.status = recomputeStudentSkillStatus(parentSkill, skillEvidence);
+        parentSkill.updated_at = new Date().toISOString();
+      }
+
+      saveStoredSkillEvidence(skillEvidence);
+      saveStoredStudentSkills(studentSkills);
+
+      const master = masterSkills.find((m) => Number(m.id) === Number(item.skill_id));
+      appendSkillHistory(skillHistory, {
+        studentId: item.student_id,
+        skillId: item.skill_id,
+        skillName: master?.name || 'Skill',
+        eventType: decision === 'Verified' ? 'evidence_verified' : 'evidence_rejected',
+        summary: `${decision} evidence "${item.title}" for ${master?.name || 'skill'} by ${item.reviewer_name}.`,
+      });
+
+      return { ...item };
+    }),
+
   resetToDemoData: () => {
     students = [...INITIAL_STUDENTS];
     recruiters = [...INITIAL_RECRUITERS];
@@ -1313,11 +2813,28 @@ const mockApi = {
     savedJobs = [];
     skillSessions = [...INITIAL_SKILL_SESSIONS];
     sessionBookings = [...INITIAL_SESSION_BOOKINGS];
+    microGigs = [...INITIAL_GIGS];
+    gigProposals = [...INITIAL_PROPOSALS];
+    gigReviews = [...INITIAL_GIG_REVIEWS];
+    masterSkills = INITIAL_MASTER_SKILLS.map((s) => ({ ...s }));
+    skillRelationships = INITIAL_SKILL_RELATIONSHIPS.map((r) => ({ ...r }));
+    studentSkills = INITIAL_STUDENT_SKILLS.map((s) => ({ ...s }));
+    skillEvidence = INITIAL_SKILL_EVIDENCE.map((e) => ({ ...e }));
+    skillHistory = INITIAL_SKILL_HISTORY.map((h) => ({ ...h }));
+    saveStoredStudents(students);
     saveStoredJobs(jobs);
     saveStoredApplications(applications);
     saveStoredSessions(skillSessions);
     saveStoredBookings(sessionBookings);
     clearPortfolioStorage().catch(() => {});
+    saveStoredGigs(microGigs);
+    saveStoredProposals(gigProposals);
+    saveStoredReviews(gigReviews);
+    saveStoredMasterSkills(masterSkills);
+    saveStoredSkillRelationships(skillRelationships);
+    saveStoredStudentSkills(studentSkills);
+    saveStoredSkillEvidence(skillEvidence);
+    saveStoredSkillHistory(skillHistory);
   },
 };
 

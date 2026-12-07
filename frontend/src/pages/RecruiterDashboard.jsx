@@ -18,6 +18,8 @@ import { AlertTriangle, PlusCircle, Filter, ArrowRight, RefreshCw, CheckCircle2,
 import { useDispatch, useSelector } from 'react-redux';
 import { changeJobStatus, createJob, deleteJob, loadRecruiterJobs } from '../store/jobsSlice';
 import { useLocation, useSearchParams } from 'react-router-dom';
+import MyGigsRecruiterPage from './MyGigsRecruiterPage';
+import MicroGigsMarketplace from './MicroGigsMarketplace';
 
 const ApplicantsSection = lazy(() => import('../components/ApplicantsSection'));
 
@@ -771,6 +773,8 @@ export default function RecruiterDashboard() {
 
   const pageMap = {
     listings: aboutSubmitted ? ListingsAndPostView : aboutView,
+    'post-job': aboutSubmitted ? ListingsAndPostView : aboutView,
+    jobs: aboutSubmitted ? ListingsAndPostView : aboutView,
     applicants: aboutSubmitted ? ApplicantsView : aboutView,
     workers: aboutSubmitted ? (
       <RecruitedWorkersSection
@@ -780,6 +784,8 @@ export default function RecruiterDashboard() {
       />
     ) : aboutView,
     about: aboutView,
+    'recruiter-gigs': <MyGigsRecruiterPage user={user} />,
+    gigs: <MicroGigsMarketplace user={user} onNavigate={handlePageChange} />,
   };
 
   return (
