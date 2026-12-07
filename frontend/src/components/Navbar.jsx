@@ -104,9 +104,9 @@ export default function Navbar({ workspaceLabel, activePage, onNavChange }) {
 
   const navItems = [
     { key: 'jobs', label: 'Job opportunities', desc: 'Explore open student positions', icon: BriefcaseBusiness },
-    { key: 'recently-viewed', label: 'Recently viewed', desc: 'Revisit the last 5 jobs you opened', icon: History },
     { key: 'gigs', label: 'Micro-gigs', desc: 'Browse & take paid short-term tasks', icon: Sparkles },
     { key: 'my-gigs', label: 'My gig work', desc: 'Track proposals, deliverables & earnings', icon: Layers },
+    { key: 'recently-viewed', label: 'Recently viewed', desc: 'Revisit the last 5 jobs you opened', icon: History },
     { key: 'applications', label: 'My applications', desc: 'Track your submitted applications', icon: FileText },
     { key: 'constellation', label: 'Skill constellation', desc: 'Map connected skills & verified evidence', icon: Compass },
     { key: 'skills', label: 'Skill exchange', desc: 'Browse & join peer learning sessions', icon: BookOpen },

@@ -45,9 +45,9 @@ export default function StudentSidebar({ activePage, onChange }) {
       <p className="student-sidebar-label">WORKSPACE</p>
       <nav>
         <button type="button" className={activePage === 'jobs' ? 'active' : ''} onClick={() => onChange('jobs')}><BriefcaseBusiness size={18} /><span>Job opportunities</span><ChevronRight size={15} /></button>
-        <button type="button" className={activePage === 'recently-viewed' ? 'active' : ''} onClick={() => onChange('recently-viewed')}><History size={18} /><span>Recently viewed</span><ChevronRight size={15} /></button>
         <button type="button" className={activePage === 'gigs' ? 'active' : ''} onClick={() => onChange('gigs')}><Sparkles size={18} /><span>Micro-gigs</span><ChevronRight size={15} /></button>
         <button type="button" className={activePage === 'my-gigs' ? 'active' : ''} onClick={() => onChange('my-gigs')}><Layers size={18} /><span>My gig work</span><ChevronRight size={15} /></button>
+        <button type="button" className={activePage === 'recently-viewed' ? 'active' : ''} onClick={() => onChange('recently-viewed')}><History size={18} /><span>Recently viewed</span><ChevronRight size={15} /></button>
         <button type="button" className={activePage === 'applications' ? 'active' : ''} onClick={() => onChange('applications')}><FileText size={18} /><span>My applications</span><ChevronRight size={15} /></button>
         <button type="button" className={activePage === 'constellation' ? 'active' : ''} onClick={() => onChange('constellation')}><Compass size={18} /><span>Skill constellation</span><ChevronRight size={15} /></button>
         <button type="button" className={activePage === 'skills' ? 'active' : ''} onClick={() => onChange('skills')}><BookOpen size={18} /><span>Skill exchange</span><ChevronRight size={15} /></button>
