@@ -1,6 +1,6 @@
 # Kairos - Application User & Data Flow Guide
 
-This document outlines the complete user journeys, data flow, status lifecycles, Razorpay payment & refund flows, and cross-cutting event mechanisms across the Kairos platform.
+This document outlines the complete user journeys, data flow, status lifecycles, Razorpay payment & refund flows, EmailJS decision emails, and cross-cutting event mechanisms across the Kairos platform.
 
 ---
 
@@ -9,35 +9,39 @@ This document outlines the complete user journeys, data flow, status lifecycles,
 ```mermaid
 flowchart TD
     Start([Visitor Arrives]) --> Landing[Landing Page /]
-    Landing -->|Click Get Started / Sign In| Auth[Login & Register /login, /register]
+    Landing -->|Click Get started / Create your account / Start with Kairos / Sign in| Login[Login /login]
+    Login -->|Need an account| Register[Register /register]
     
-    Auth -->|Select Student Role| StudentCheck{Authenticated?}
-    Auth -->|Select Recruiter Role| RecruiterCheck{Authenticated?}
-
-    StudentCheck -->|Yes| StudentDash[Student Workspace /student]
-    RecruiterCheck -->|Yes| RecruiterDash[Recruiter Workspace /recruiter]
+    Login -->|Student Role| StudentDash[Student Workspace /student]
+    Login -->|Recruiter Role| RecruiterDash[Recruiter Workspace /recruiter]
+    Register -->|Student Role| StudentDash
+    Register -->|Recruiter Role| RecruiterDash
 
     subgraph StudentFlow ["🎓 Student Workspace Journey"]
-        StudentDash --> TabJobs[Job Discovery & Search]
+        StudentDash --> TabJobs[Job Discovery & Filters]
+        StudentDash --> TabRecent[Recently Viewed Jobs]
         StudentDash --> TabApps[My Applications]
         StudentDash --> TabSkills[Peer Skill Exchange]
         StudentDash --> TabBooked[Booked Sessions & History]
-        StudentDash --> TabCreateSess[Create Skill Session with Fee]
-        StudentDash --> TabMySess[My Hosted Sessions]
+        StudentDash --> TabMySess[My Hosted Sessions & Learners Modal]
+        StudentDash --> TabEarnings[Session Earnings]
         StudentDash --> TabProfile[Portfolio & Resume /portfolio/edit]
     end
 
     subgraph RecruiterFlow ["🏢 Recruiter Workspace Journey"]
         RecruiterDash --> MergedView[Merged View: My Listings & Post Role]
         MergedView -->|Left Column| PostJobForm[Post Part-time Job Form]
-        MergedView -->|Right Column| PostedListings[Posted Jobs & Live Applicants]
+        MergedView -->|Right Column| PostedListings[Paginated Posted Jobs]
         RecruiterDash --> TabApplicants[Candidate Review Pipeline]
+        RecruiterDash --> TabWorkers[Recruited Workers]
+        RecruiterDash --> TabAbout[About Us & Company Profile]
     end
 
     subgraph CrossCutting ["⚙️ Cross-Cutting Features"]
         Settings[Sidebar Settings: Profile, Theme Light/Dark, Log out]
         Notifs[Notification Popover & Toast Alerts]
         RazorpayModule[Razorpay Payment & Refund Tracker]
+        EmailJSModule[EmailJS Decision Emails]
         Shortcuts[Keyboard Shortcut: Ctrl + B to Sign Out]
     end
 
@@ -51,19 +55,17 @@ flowchart TD
 
 1. **Visitor Landing**:
    - The user visits the app root (`/#/`).
-   - The landing page showcases the value proposition, live stats, student peer exchange, and dual entry points.
+   - Clicking **Sign in**, **Get started**, **Create your account**, or **Start with Kairos** routes to `/#/login` (with `/#/register` available from the login screen and pillar cards).
 
 2. **Login / Registration**:
    - Route: `/#/login` or `/#/register`.
    - Dual-role switch: `Student` or `Recruiter`.
-   - **Demo Accounts Button**: Quick-fill dropdown at the top of the login screen allows instant evaluation without typing credentials.
-   - Upon successful credentials verification in `api.login()`, the user object and authentication token are saved in `AuthContext` (persisted in `localStorage`).
+   - **Demo Accounts Button**: Quick-fill dropdown on the login screen allows instant evaluation without typing credentials.
+   - Upon verification in `api.login()`, the user session is persisted via cookie + `localStorage` fallback (`utils/authCookie.js`) in `AuthContext`.
 
 3. **Role-Based Redirection (`ProtectedRoute.jsx`)**:
-   - Checks if user is authenticated: if not, redirects to `/login`.
-   - Checks if user has the required role (`allowedRole`):
-     - `Student` trying to access `/recruiter` is redirected to `/student`.
-     - `Recruiter` trying to access `/student` is redirected to `/recruiter`.
+   - Not authenticated $\rightarrow$ redirects to `/login`.
+   - Wrong role $\rightarrow$ redirects to the user's authorized workspace (`/student` or `/recruiter`).
 
 ---
 
@@ -79,37 +81,30 @@ sequenceDiagram
     participant API as api.js (Mock Service)
     participant Recruiter as RecruiterDashboard
 
-    Student->>UI: Enter search term or select filter tab (All/Saved/Applied/Accepted/Rejected)
-    UI->>UI: Filter jobs locally using useMemo
-    Student->>UI: Click "Apply" on Job Card
+    Student->>UI: Search & filter by type, location, salary, or status tab
+    UI->>UI: Filter & sort jobs via utils/jobFilters.js
+    Student->>UI: Click "View details" or "Apply"
+    UI->>UI: Record in recentlyViewedJobs.js (max 5 per user)
     UI->>API: api.applyToJob(studentId, jobId)
     API-->>UI: Return updated application status ("Applied")
-    UI->>UI: Trigger toast: "Application submitted"
     UI->>Recruiter: Emit CustomEvent 'kairos_application_updated'
-    Note over Recruiter: Recruiter view automatically updates pending applicant count!
     
     alt Recruiter Accepts
         Recruiter->>API: api.updateApplicationStatus(appId, recruiterId, 'Accepted')
         API-->>UI: Student sees green "Accepted" badge & contact details
     else Recruiter Rejects
         Recruiter->>API: api.updateApplicationStatus(appId, recruiterId, 'Rejected')
-        API-->>UI: Student sees red "Rejected" badge, callout, and counter
+        API-->>UI: Student sees red "Rejected" badge
     end
 ```
 
-1. **Browse Roles**: Students filter through campus and hybrid jobs by keyword, category, or status tab (`All`, `Saved`, `Applied`, `Accepted`, `Rejected`).
-2. **Detailed View**: Full role description, recruiter company details, and compensation.
-3. **Save for Later**: Clicking the bookmark icon toggles saved jobs instantly.
-4. **My Applications Tab**: Tracks all submitted roles with status badges:
-   - `Applied / Under Review` (Gold badge)
-   - `Accepted` (Green badge with employer contact instructions)
-   - `Rejected` (Red badge with respectful feedback notice)
-   - `Positions Filled` badge when vacancies run out.
-   - `Saved` (Blue badge)
+1. **Browse & Filter Roles**: Students filter roles by keyword, job type, location, minimum salary, sort order, or status tab (`All`, `Applied`, `Accepted`, `Rejected`, `Saved`).
+2. **Recently Viewed**: Viewing a job records it in per-user history (`utils/recentlyViewedJobs.js`, up to 5 recent jobs) accessible in the **Recently viewed** sidebar tab.
+3. **My Applications Tab**: Tracks submitted and saved roles with sorting (`Newest`, `Company`, `Highest pay`) and `"Positions Filled"` badges when a role closes due to filled vacancies.
 
 ---
 
-### B. Peer Skill Exchange & Razorpay Payment/Refund Flow
+### B. Peer Skill Exchange, Razorpay Payment & Refund Flow
 ```mermaid
 sequenceDiagram
     autonumber
@@ -119,7 +114,7 @@ sequenceDiagram
     participant API as api.js (Booking Store)
     participant BookedUI as BookedSessionsPage
 
-    Student->>UI: Click "Book session" (Paid role e.g. ₹99)
+    Student->>UI: Click "Book session" (Paid session e.g. ₹99)
     UI->>Razorpay: payWithRazorpay({ amount: fee, prefill })
     Razorpay-->>Student: Opens official Razorpay modal (UPI/Card/Netbanking)
     Student->>Razorpay: Simulates payment success
@@ -140,53 +135,49 @@ sequenceDiagram
     end
 ```
 
-1. **Browse Sessions**: Students discover micro-learning workshops with clear fee badges (`Free` or `₹99`, `₹199`).
-2. **Book Paid Session**: Clicking book triggers Razorpay Checkout dynamically. Once approved, `api.bookSkillSession` stores the `paymentId` and marks the session as booked.
-3. **Seat Management**: Available seats decrement immediately. Sessions with 0 seats remaining show `Full`.
-4. **Cancellation & Refund**:
+1. **Browse Sessions**: Students discover micro-learning workshops with clear fee badges (`Free` or `₹9`–`₹299`).
+2. **Book Paid Session**: Clicking book triggers Razorpay Checkout dynamically. Once approved, `api.bookSkillSession` stores `paymentId` and marks the session as booked. Cancelled records stay in history without blocking rebooking.
+3. **Cancellation & Refund**:
    - Students can cancel from **"Booked sessions"** before a meeting link is shared.
-   - For paid sessions, a modal confirms the refund initiation.
-   - Generates a tracking ID (`rfnd_...`), increments the seats back by 1, and moves the session to the **History** tab.
-   - Displays: *"Refund initiated (₹XX) · Expected in 2-3 working days"* along with notification alerts.
-5. **Attendee-Only Meeting Links**:
-   - In "My sessions", the host can provide a Google Meet/Zoom link.
-   - Enrolled students receive a notification and a **"Join meeting"** button.
-   - Once a link is provided, cancellation is locked to safeguard confirmed sessions.
+   - Paid cancellations generate a refund tracking ID (`rfnd_...`), restore the seat, move the entry to the **History** tab, and show a toast notification.
+4. **My Sessions (Host Controls)**:
+   - Hosts create, edit, and delete sessions using `SessionForm` (validated via `sessionValidation.js`) with toast notifications on publish, update, delete, and meeting link push.
+   - Hosts click **`Learners (N)`** to open the **Booked Learners Modal** listing all enrolled students with direct portfolio links.
+   - Hosts click **"Provide link"** to share a meeting URL; pending sessions show `"No link is provided yet"`. Once a link is provided, learner cancellation is locked.
+5. **Session Earnings**: Displays host revenue across paid skill sessions (`SessionEarningsPage.jsx`).
 
 ---
 
 ### C. Student Portfolio & Resume Flow
 - Accessible from sidebar: **Edit portfolio** (`/#/portfolio/edit`) and **View portfolio** (`/#/profile`).
 - Students can update their Bio, add taggable Skills, link GitHub/Live projects, and upload a PDF resume file.
-- When applying to jobs, recruiters see the student's name, college, course, bio, and resume link.
 
 ---
 
 ## 4. Recruiter Workflow Details
 
 ### A. Unified Job Posting & Management Flow
-1. **My listings**: Displays the merged two-column layout with posted job listings and fast job creation form.
-2. **Applicants**: Dedicated candidate review pipeline with live **pending reviews counter badge**.
-3. **Publishing a Role**: Validated and added to the store via Redux `createJob` without page reload.
-4. **Managing Postings**: Pause/activate listings or remove jobs.
+1. **My listings**: Merged two-column layout with the job posting form (`#jobForm`) on the left and paginated posted jobs (`5` per page) on the right.
+2. **Applicants**: Dedicated candidate review pipeline (`ApplicantsSection.jsx`) with live pending reviews badge.
+3. **Recruited Workers**: Displays accepted hires and estimated monthly pay (`utils/workerPay.js`).
+4. **About Us**: Lets recruiters configure company overview, manager info, and social links shown on `/#/companies/:recruiterId`.
 
-### B. Candidate Review Pipeline Flow
+### B. Candidate Review Pipeline & EmailJS Flow
 - **Final Decisions**: Once marked **Accepted** or **Rejected**, decisions are permanent.
-- **Auto-Pausing & Auto-Rejection**: When the last vacancy for a job is accepted, the listing automatically pauses and remaining applicants receive an auto-rejected status with "Positions Filled" indicators.
-- Quick `mailto:` button allows direct email communication with accepted students.
+- **Auto-Pausing & Auto-Rejection**: Accepting the last remaining vacancy automatically pauses the listing and rejects remaining pending applicants.
+- **Decision Emails (`emailService.js`)**: When configured in `.env`, sends acceptance or rejection emails via `@emailjs/browser` with duplicate-send guards and company `reply_to` resolution.
 
 ---
 
 ## 5. Real-Time Cross-Tab & Event Flow
 
-The app maintains synchronized state across multiple browser tabs and components without a heavy websocket server:
-- **Custom Event Bus**: `window.dispatchEvent(new CustomEvent('kairos_application_updated'))` and `new Event('kairos_sessions_updated')`.
-- **Storage Sync**: `window.addEventListener('storage', ...)` and `localStorage` persistence sync session and application states.
+- **Custom Event Bus**: `kairos_application_updated`, `kairos_jobs_updated`, and `kairos_sessions_updated` sync changes immediately across open components.
+- **Storage Sync**: `window.addEventListener('storage', ...)` keeps `localStorage` state synchronized across browser tabs.
 
 ---
 
 ## 6. Theme & Settings Flow
 
 1. **Sidebar Settings Trigger**: Available in both Student and Recruiter sidebars at the bottom.
-2. **Appearance Switch**: Clicking **Light** or **Dark** updates `ThemeContext`, adding/removing `.dark-theme` on `document.body`.
-3. **Sign Out**: Click "Log out" or press <kbd>Ctrl</kbd> + <kbd>B</kbd> keyboard shortcut.
+2. **Appearance Switch**: Clicking **Light** or **Dark** updates `ThemeContext`, toggling `.dark-theme` on `document.body`.
+3. **Sign Out**: Click "Log out" or press <kbd>Ctrl</kbd> + <kbd>B</kbd> keyboard shortcut (clears auth cookie & storage).
