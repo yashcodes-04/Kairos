@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Award, Briefcase, CheckCircle2, FileText, FolderKanban, X } from 'lucide-react';
+import { Award, FileText, FolderKanban, X } from 'lucide-react';
 import { api } from '../../services/api';
 
 export default function AddEvidenceModal({
@@ -9,7 +9,7 @@ export default function AddEvidenceModal({
   onClose,
 }) {
   const [mode, setMode] = useState('existing'); // 'existing' | 'manual'
-  const [sources, setSources] = useState({ projects: [], microGigs: [], workshops: [], jobs: [] });
+  const [sources, setSources] = useState({ projects: [], workshops: [], jobs: [] });
   const [loadingSources, setLoadingSources] = useState(true);
   const [selectedSource, setSelectedSource] = useState(null);
 
@@ -27,10 +27,10 @@ export default function AddEvidenceModal({
     let active = true;
     api.getAvailableEvidenceSources(studentId)
       .then((data) => {
-        if (active) setSources(data || { projects: [], microGigs: [], workshops: [], jobs: [] });
+        if (active) setSources(data || { projects: [], workshops: [], jobs: [] });
       })
       .catch(() => {
-        if (active) setSources({ projects: [], microGigs: [], workshops: [], jobs: [] });
+        if (active) setSources({ projects: [], workshops: [], jobs: [] });
       })
       .finally(() => {
         if (active) setLoadingSources(false);
@@ -39,10 +39,9 @@ export default function AddEvidenceModal({
   }, [studentId]);
 
   const existingItems = [
-    ...sources.microGigs.map((item) => ({ ...item, group: 'Approved Micro-Gigs', icon: Briefcase })),
-    ...sources.projects.map((item) => ({ ...item, group: 'Portfolio Projects', icon: FolderKanban })),
-    ...sources.workshops.map((item) => ({ ...item, group: 'Skill Exchange Workshops', icon: FileText })),
-    ...sources.jobs.map((item) => ({ ...item, group: 'Accepted Roles', icon: Award })),
+    ...(sources.projects || []).map((item) => ({ ...item, group: 'Portfolio Projects', icon: FolderKanban })),
+    ...(sources.workshops || []).map((item) => ({ ...item, group: 'Skill Exchange Workshops', icon: FileText })),
+    ...(sources.jobs || []).map((item) => ({ ...item, group: 'Accepted Roles', icon: Award })),
   ];
 
   const handleSubmit = async (e) => {
@@ -52,7 +51,7 @@ export default function AddEvidenceModal({
     let payload;
     if (mode === 'existing') {
       if (!selectedSource) {
-        setError('Please select a Kairos project, Micro-Gig, or workshop, or switch to manual submission.');
+        setError('Please select a Kairos project, workshop, or accepted role, or switch to manual submission.');
         return;
       }
       payload = {
@@ -62,7 +61,7 @@ export default function AddEvidenceModal({
         sourceId: selectedSource.source_id,
         description: selectedSource.description,
         referenceUrl: selectedSource.reference_url,
-        requestVerification: selectedSource.auto_verified ? false : requestVerification,
+        requestVerification,
       };
     } else {
       if (!title.trim()) {
@@ -131,10 +130,10 @@ export default function AddEvidenceModal({
           {mode === 'existing' ? (
             <div style={{ marginBottom: '16px' }}>
               {loadingSources ? (
-                <p style={{ color: 'var(--muted)', fontSize: '13px' }}>Loading your Kairos projects, Micro-Gigs, and workshops...</p>
+                <p style={{ color: 'var(--muted)', fontSize: '13px' }}>Loading your Kairos projects, workshops, and accepted roles...</p>
               ) : existingItems.length === 0 ? (
                 <div style={{ padding: '18px', borderRadius: '10px', background: 'var(--cream)', border: '1px dashed var(--line)', fontSize: '13px', color: 'var(--muted)' }}>
-                  No projects, completed Micro-Gigs, or workshops found yet. Complete a task or switch to “Submit Certificate / External Work”.
+                  No projects, workshops, or accepted roles found yet. Add a project or switch to “Submit Certificate / External Work”.
                 </div>
               ) : (
                 <div style={{ maxHeight: '240px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -161,13 +160,7 @@ export default function AddEvidenceModal({
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 700, fontSize: '13px' }}>
                             <Icon size={14} color="var(--green)" /> {item.title}
                           </span>
-                          {item.auto_verified ? (
-                            <span className="verification-badge verified">
-                              <CheckCircle2 size={10} style={{ display: 'inline', verticalAlign: 'middle' }} /> Approved Gig
-                            </span>
-                          ) : (
-                            <span className="evidence-type-badge">{item.evidence_type}</span>
-                          )}
+                          <span className="evidence-type-badge">{item.evidence_type}</span>
                         </div>
                         {item.description && (
                           <p style={{ margin: '4px 0 0', fontSize: '11px', color: 'var(--muted)' }}>
@@ -227,18 +220,16 @@ export default function AddEvidenceModal({
             </>
           )}
 
-          {!(mode === 'existing' && selectedSource?.auto_verified) && (
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--ink)', cursor: 'pointer', marginTop: '6px' }}>
-              <input
-                type="checkbox"
-                checked={requestVerification}
-                onChange={(e) => setRequestVerification(e.target.checked)}
-              />
-              <span>
-                <strong>Request recruiter verification</strong> (marks evidence as Pending review for employers viewing your portfolio)
-              </span>
-            </label>
-          )}
+          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--ink)', cursor: 'pointer', marginTop: '6px' }}>
+            <input
+              type="checkbox"
+              checked={requestVerification}
+              onChange={(e) => setRequestVerification(e.target.checked)}
+            />
+            <span>
+              <strong>Request recruiter verification</strong> (marks evidence as Pending review for employers viewing your portfolio)
+            </span>
+          </label>
 
           <div className="kairos-modal-footer">
             <button type="button" className="constellation-btn secondary" onClick={onClose} disabled={submitting}>

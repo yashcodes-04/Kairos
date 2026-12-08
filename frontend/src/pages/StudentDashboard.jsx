@@ -27,8 +27,6 @@ import MySessionsPage from './MySessionsPage';
 import BookedSessionsPage from './BookedSessionsPage';
 import MyApplicationsPage from './MyApplicationsPage';
 import SessionEarningsPage from './SessionEarningsPage';
-import MicroGigsMarketplace from './MicroGigsMarketplace';
-import MyGigsStudentPage from './MyGigsStudentPage';
 import SkillConstellationPage from './SkillConstellationPage';
 
 const WORK_TYPE_OPTIONS = [
@@ -346,7 +344,7 @@ export default function StudentDashboard() {
 
       <div className="student-workspace-layout">
         <StudentSidebar activePage={activePage} onChange={handlePageChange} />
-        {activePage === 'gigs' ? <MicroGigsMarketplace user={user} onNavigate={handlePageChange} /> : activePage === 'my-gigs' ? <MyGigsStudentPage user={user} onNavigate={handlePageChange} /> : activePage === 'constellation' ? <SkillConstellationPage user={user} /> : activePage === 'skills' ? <SkillExchangePage firstName={firstName} user={user} /> : activePage === 'booked-sessions' ? <BookedSessionsPage user={user} onNavigate={handlePageChange} /> : activePage === 'my-sessions' ? <MySessionsPage user={user} /> : activePage === 'earnings' ? <SessionEarningsPage user={user} /> : activePage === 'applications' ? <MyApplicationsPage user={user} onNavigate={handlePageChange} /> : <main className="dashboard-main student-dashboard-main">
+        {activePage === 'constellation' ? <SkillConstellationPage user={user} /> : activePage === 'skills' ? <SkillExchangePage firstName={firstName} user={user} /> : activePage === 'booked-sessions' ? <BookedSessionsPage user={user} onNavigate={handlePageChange} /> : activePage === 'my-sessions' ? <MySessionsPage user={user} /> : activePage === 'earnings' ? <SessionEarningsPage user={user} /> : activePage === 'applications' ? <MyApplicationsPage user={user} onNavigate={handlePageChange} /> : <main className="dashboard-main student-dashboard-main">
         {/* Hero Section */}
         <section className="student-hero">
           <div>
