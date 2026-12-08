@@ -5530,7 +5530,7 @@ textarea {
 /* Public Kairos landing page */
 .landing-page {
   min-height: 100vh;
-  overflow: hidden;
+  overflow-x: clip;
   color: #102e28;
   background: #f7f6f0
 }
@@ -10713,6 +10713,274 @@ body.is-signing-out #root {
 
 @media (max-width: 420px) {
   .password-checklist {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ========================================================
+   Landing Page: Sticky Feature Reel ("One place, three paths")
+   ======================================================== */
+.landing-pillars.sticky-reel-section {
+  position: relative;
+  width: 100%;
+  height: 360vh;
+  margin: 40px auto 100px;
+  scroll-margin-top: 0;
+}
+
+.sticky-reel-viewport {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  padding: clamp(18px, 3.5vh, 44px) 0;
+  box-sizing: border-box;
+}
+
+.sticky-reel-inner {
+  width: min(1110px, calc(100% - 48px));
+  margin: 0 auto;
+}
+
+.sticky-reel-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.landing-page .sticky-reel-section .landing-eyebrow {
+  color: var(--green) !important;
+}
+
+.sticky-reel-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sticky-reel-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid #d5e2db;
+  background: rgba(255, 255, 255, 0.72);
+  color: #5b7068;
+  font: 800 10px/1 "DM Sans", sans-serif;
+  letter-spacing: 0.7px;
+  cursor: pointer;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.sticky-reel-step-pill span {
+  opacity: 0.7;
+}
+
+.sticky-reel-step-pill.is-active {
+  background: #103b32;
+  border-color: #103b32;
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(16, 59, 50, 0.16);
+}
+
+.sticky-reel-step-pill.is-active span {
+  color: #b8df32;
+  opacity: 1;
+}
+
+.sticky-reel-grid {
+  margin-top: clamp(20px, 3vh, 34px);
+  align-items: stretch;
+}
+
+.sticky-reel-card.landing-pillar {
+  position: relative;
+  min-height: clamp(276px, 35vh, 326px);
+  padding: clamp(22px, 3vh, 28px);
+  transition: border-color 0.28s ease, box-shadow 0.28s ease;
+  will-change: transform, opacity;
+}
+
+.sticky-reel-card.landing-pillar:not(.is-active) {
+  cursor: pointer;
+}
+
+.sticky-reel-card.landing-pillar:hover {
+  transform: none;
+  border-color: #9ec5b5;
+}
+
+.sticky-reel-card.landing-pillar.exchange:hover {
+  border-color: #2c8c74;
+}
+
+.sticky-reel-card-cta {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.sticky-reel-card-cta:hover {
+  text-decoration: underline !important;
+  text-underline-offset: 4px;
+}
+
+.sticky-reel-card.landing-pillar.is-active {
+  border-color: #9ec5b5;
+  box-shadow: 0 22px 44px rgba(16, 59, 50, 0.12);
+}
+
+.sticky-reel-card.exchange.is-active {
+  border-color: #2c8c74;
+  box-shadow: 0 24px 48px rgba(9, 46, 39, 0.28);
+}
+
+.sticky-reel-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sticky-reel-card-badge {
+  font: 800 11px/1 "DM Sans", sans-serif;
+  letter-spacing: 0.8px;
+  color: #7c9289;
+}
+
+.landing-pillar.exchange .sticky-reel-card-badge {
+  color: rgba(212, 232, 224, 0.72);
+}
+
+.sticky-reel-progress-track {
+  margin-top: clamp(16px, 2.5vh, 26px);
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(23, 107, 89, 0.14);
+  overflow: hidden;
+}
+
+.sticky-reel-progress-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #176b59, #2ea07f);
+  transform-origin: left center;
+}
+
+.dark-theme .landing-page .sticky-reel-section .landing-eyebrow {
+  color: #9be2c8 !important;
+}
+
+.dark-theme .sticky-reel-step-pill {
+  background: #161b22;
+  border-color: #2d333b;
+  color: #a8b0bb;
+}
+
+.dark-theme .sticky-reel-step-pill.is-active {
+  background: #176b59;
+  border-color: #2ea07f;
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(23, 107, 89, 0.3);
+}
+
+.dark-theme .sticky-reel-card.landing-pillar.is-active {
+  border-color: #2ea07f !important;
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.45);
+}
+
+.dark-theme .sticky-reel-progress-track {
+  background: rgba(155, 226, 200, 0.14);
+}
+
+.dark-theme .sticky-reel-progress-fill {
+  background: linear-gradient(90deg, #2ea07f, #9be2c8);
+}
+
+@media (max-width: 860px) {
+  .landing-pillars.sticky-reel-section {
+    width: 100%;
+    height: 320vh;
+    margin: 28px auto 64px;
+  }
+
+  .sticky-reel-steps {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sticky-reel-step-pill {
+    justify-content: center;
+    padding: 8px 6px;
+    font-size: 9px;
+    letter-spacing: 0.4px;
+  }
+
+  .sticky-reel-step-pill strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sticky-reel-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .sticky-reel-card.landing-pillar {
+    grid-area: 1 / 1;
+    min-height: 272px;
+  }
+}
+
+@media (max-width: 560px) {
+  .landing-pillars.sticky-reel-section {
+    width: 100%;
+    margin: 24px auto 52px;
+  }
+
+  .sticky-reel-inner {
+    width: calc(100% - 28px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-pillars.sticky-reel-section {
+    height: auto;
+    margin: 72px auto;
+  }
+
+  .sticky-reel-viewport {
+    position: static;
+    height: auto;
+    padding: 0;
+  }
+
+  .sticky-reel-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .sticky-reel-card.landing-pillar {
+    grid-area: auto;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .sticky-reel-progress-track {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) and (prefers-reduced-motion: reduce) {
+  .sticky-reel-grid {
     grid-template-columns: 1fr;
   }
 }
