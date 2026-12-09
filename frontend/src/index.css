@@ -10998,14 +10998,18 @@ body.is-signing-out #root {
   z-index: 0;
 }
 
-.register-page .register-brand {
+.register-page .register-brand,
+.auth-animated-page .register-brand {
   position: relative;
   z-index: 1;
 }
 
 .register-page .welcome-panel,
 .register-page .welcome-copy,
-.register-page .connection-card {
+.register-page .connection-card,
+.auth-animated-page .welcome-panel,
+.auth-animated-page .welcome-copy,
+.auth-animated-page .connection-card {
   animation: none;
 }
 

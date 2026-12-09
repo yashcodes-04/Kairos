@@ -4,10 +4,49 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { isStrongPassword, PASSWORD_REQUIREMENT_MESSAGE } from '../services/passwordRules';
 import PasswordChecklist from '../components/PasswordChecklist';
-import { Home, Briefcase, Eye, EyeOff, ArrowRight, UserCheck, GraduationCap, Users, KeyRound, X } from 'lucide-react';
+import ConstellationBackdrop from '../components/ConstellationBackdrop';
+import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'framer-motion';
+import { Home, Briefcase, Eye, EyeOff, ArrowRight, UserCheck, GraduationCap, Users, KeyRound, X, Loader2 } from 'lucide-react';
+
+const ROLE_OPTIONS = [
+  {
+    value: 'Student',
+    title: "I'm a student",
+    subtitle: 'Find part-time opportunities',
+    icon: Home,
+  },
+  {
+    value: 'Recruiter',
+    title: "I'm a recruiter",
+    subtitle: 'Hire talented students',
+    icon: Briefcase,
+  },
+];
+
+const WELCOME_COPY_BY_ROLE = {
+  Student: {
+    eyebrow: 'THE RIGHT MOMENT FOR WORK',
+    headlineTop: 'Work that fits',
+    headlineBottom: 'around your life.',
+    introLead: 'Kairos',
+    introBody:
+      ' means the right moment. We connect students who need flexible work with trusted local employers looking for capable people.',
+    trustNote: 'Built for students and verified employers',
+  },
+  Recruiter: {
+    eyebrow: 'DISCOVER VERIFIED CAMPUS TALENT',
+    headlineTop: 'Hire top student talent.',
+    headlineBottom: 'Build your team.',
+    introLead: 'Kairos',
+    introBody:
+      ' helps hiring teams meet skilled students ready to contribute—review portfolios, shortlist faster, and hire with confidence.',
+    trustNote: 'Verified student portfolios, streamlined hiring',
+  },
+};
 
 export default function LoginPage() {
   const [role, setRole] = useState('Student');
+  const [hasSwitchedRole, setHasSwitchedRole] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [company, setCompany] = useState('');
@@ -34,15 +73,26 @@ export default function LoginPage() {
 
   const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
+  const handleRoleSelect = (nextRole, clearError = false) => {
+    if (nextRole !== role) {
+      setHasSwitchedRole(true);
+    }
+    setRole(nextRole);
+    setMessage('');
+    if (clearError) {
+      setIsError(false);
+    }
+  };
+
   const handleFillDemo = (demoRole, demoEmail, demoPass, demoCompany = '') => {
-    setRole(demoRole);
+    handleRoleSelect(demoRole, true);
     setEmail(demoEmail);
     setPassword(demoPass);
     setCompany(demoCompany);
-    setMessage('');
-    setIsError(false);
     setDemoOpen(false);
   };
+
+  const activeCopy = WELCOME_COPY_BY_ROLE[role] || WELCOME_COPY_BY_ROLE.Student;
 
   const handleOpenForgot = (e) => {
     e?.preventDefault();
@@ -159,7 +209,8 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="login-page">
+    <MotionConfig reducedMotion="user">
+    <main className="login-page auth-animated-page">
       <div className="auth-controls">
         <div className="demo-menu">
           <button type="button" className="demo-menu-trigger" onClick={() => setDemoOpen((open) => !open)} aria-expanded={demoOpen} aria-controls="demo-accounts">
@@ -174,24 +225,55 @@ export default function LoginPage() {
 
       {/* Left Welcome Panel */}
       <section className="welcome-panel">
-        <Link className="brand" to="/" aria-label="Go to Kairos landing page" onClick={(event) => { event.preventDefault(); window.location.hash = '/'; }}>
+        <ConstellationBackdrop />
+
+        <Link className="brand register-brand" to="/" aria-label="Go to Kairos landing page" onClick={(event) => { event.preventDefault(); window.location.hash = '/'; }}>
           <img src={`${import.meta.env.BASE_URL}favicon.png`} alt="Kairos" className="brand-logo-img" />
           <span>Kairos<span className="brand-dot">.</span></span>
         </Link>
 
         <div className="welcome-copy">
-          <p className="eyebrow">THE RIGHT MOMENT FOR WORK</p>
-          <h1>
-            Work that fits
-            <br />
-            around your life.
-          </h1>
-          <p className="intro">
-            <strong>Kairos</strong> means the right moment. We connect students who need flexible work with trusted local employers looking for capable people.
-          </p>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={role}
+              exit={{ opacity: 0, y: -8, transition: { duration: 0.18, ease: 'easeIn' } }}
+            >
+              <motion.p
+                className="eyebrow"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: hasSwitchedRole ? 0 : 0.08, ease: 'easeOut' }}
+              >
+                {activeCopy.eyebrow}
+              </motion.p>
+              <motion.h1
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: hasSwitchedRole ? 0.05 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {activeCopy.headlineTop}
+                <br />
+                {activeCopy.headlineBottom}
+              </motion.h1>
+              <motion.p
+                className="intro"
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.48, delay: hasSwitchedRole ? 0.1 : 0.38, ease: 'easeOut' }}
+              >
+                <strong>{activeCopy.introLead}</strong>
+                {activeCopy.introBody}
+              </motion.p>
+            </motion.div>
+          </AnimatePresence>
         </div>
 
-        <div className="connection-card">
+        <motion.div
+          className="connection-card"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.54, ease: [0.22, 1, 0.36, 1] }}
+        >
           <p className="connection-label">HOW KAIROS WORKS</p>
           <div className="connection-flow">
             <span>
@@ -206,10 +288,19 @@ export default function LoginPage() {
               <b>3</b>Start with confidence
             </span>
           </div>
-          <p className="trust-note">
-            <span><UserCheck size={14} /></span> Built for students and verified employers
-          </p>
-        </div>
+          <AnimatePresence mode="wait">
+            <motion.p
+              key={`trust-${role}`}
+              className="trust-note"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              <span><UserCheck size={14} /></span> {activeCopy.trustNote}
+            </motion.p>
+          </AnimatePresence>
+        </motion.div>
       </section>
 
       {/* Right Form Panel */}
@@ -219,43 +310,39 @@ export default function LoginPage() {
           <h2>Sign in to Kairos</h2>
           <p className="form-intro">Choose how you want to use Kairos.</p>
 
-          <div className="role-options" role="group" aria-label="Choose account type">
-            <button
-              className={`role-card ${role === 'Student' ? 'selected' : ''}`}
-              type="button"
-              onClick={() => {
-                setRole('Student');
-                setMessage('');
-              }}
-              aria-pressed={role === 'Student'}
-            >
-              <span className="role-icon">
-                <Home size={16} />
-              </span>
-              <span>
-                <strong>I'm a student</strong>
-                <small>Find part-time opportunities</small>
-              </span>
-            </button>
-
-            <button
-              className={`role-card ${role === 'Recruiter' ? 'selected' : ''}`}
-              type="button"
-              onClick={() => {
-                setRole('Recruiter');
-                setMessage('');
-              }}
-              aria-pressed={role === 'Recruiter'}
-            >
-              <span className="role-icon">
-                <Briefcase size={16} />
-              </span>
-              <span>
-                <strong>I'm a recruiter</strong>
-                <small>Hire talented students</small>
-              </span>
-            </button>
-          </div>
+          <LayoutGroup id="login-role-toggle">
+            <div className="role-options" role="group" aria-label="Choose account type">
+              {ROLE_OPTIONS.map((option) => {
+                const Icon = option.icon;
+                const isSelected = role === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    className={`role-card register-role-card ${isSelected ? 'selected' : ''}`}
+                    type="button"
+                    onClick={() => handleRoleSelect(option.value)}
+                    aria-pressed={isSelected}
+                  >
+                    {isSelected && (
+                      <motion.span
+                        layoutId="loginRoleHighlight"
+                        className="register-role-highlight"
+                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="role-icon">
+                      <Icon size={16} />
+                    </span>
+                    <span className="register-role-copy">
+                      <strong>{option.title}</strong>
+                      <small>{option.subtitle}</small>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </LayoutGroup>
 
           <form onSubmit={handleSubmit} noValidate>
             <label htmlFor="email">Email address</label>
@@ -321,9 +408,34 @@ export default function LoginPage() {
               </button>
             </div>
 
-            <button className="sign-in-button" type="submit" disabled={loading}>
-              {loading ? 'Signing in...' : 'Sign in'} <ArrowRight size={16} style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '6px' }} />
-            </button>
+            <motion.button
+              className="sign-in-button register-submit-btn"
+              type="submit"
+              disabled={loading}
+              whileHover={loading ? undefined : { scale: 1.02, boxShadow: '0 10px 24px rgba(23, 107, 89, 0.28)' }}
+              whileTap={loading ? undefined : { scale: 0.98 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+            >
+              <motion.span
+                key={loading ? 'submitting' : 'idle'}
+                className="register-submit-content"
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.16, ease: 'easeOut' }}
+              >
+                {loading ? (
+                  <>
+                    <Loader2 size={16} className="spin-icon" aria-hidden="true" />
+                    <span>Signing in...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Sign in</span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </>
+                )}
+              </motion.span>
+            </motion.button>
 
             {message && (
               <p className={`message ${isError ? 'error-message' : ''}`} aria-live="polite">
@@ -484,5 +596,6 @@ export default function LoginPage() {
         </div>
       )}
     </main>
+    </MotionConfig>
   );
 }
