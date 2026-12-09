@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { AuthProvider } from '../src/context/AuthContext';
 import { NotificationProvider } from '../src/context/NotificationContext';
@@ -10,7 +10,6 @@ import { api } from '../src/services/api';
 import SkillConstellationPage from '../src/pages/SkillConstellationPage';
 
 const STUDENT_USER = { id: 1, role: 'Student', name: 'Rahul Sharma' };
-const RECRUITER_USER = { id: 1, role: 'Recruiter', name: 'Gurpreet Singh' };
 
 function renderConstellation() {
   return render(
@@ -30,7 +29,7 @@ afterEach(() => {
   api.resetToDemoData();
 });
 
-test('supports + new skill, Add Experience upload into that skill card, Pending/Verified flow, and Delete Skill', async () => {
+test('removes Verified status, moves Add Experience into Skill Cards, and supports file/link uploads and skill deletion', async () => {
   api.resetToDemoData();
   const { container } = renderConstellation();
 
@@ -38,23 +37,26 @@ test('supports + new skill, Add Experience upload into that skill card, Pending/
   const reactMatches = await screen.findAllByRole('button', { name: /React/i });
   expect(reactMatches.some((el) => el.classList.contains('constellation-node'))).toBe(true);
 
-  // Confirm unified dark-green Hero Banner and graph container structure below it
+  // Confirm unified dark-green Hero Banner contains + Add Skill ONLY (no global Add Experience)
   const heroBanner = container.querySelector('.constellation-hero-banner');
   const minimalShell = container.querySelector('.constellation-minimal-shell');
   expect(heroBanner).toBeTruthy();
   expect(minimalShell).toBeTruthy();
   expect(heroBanner.textContent).toContain('SKILL CONSTELLATION');
   expect(heroBanner.textContent).toContain('Your skill graph');
-  expect(heroBanner.textContent).toContain('Use + to write a new skill');
   expect(heroBanner.contains(screen.getByRole('button', { name: /Add Skill/i }))).toBe(true);
-  expect(heroBanner.contains(screen.getByRole('button', { name: /^Add Experience$/i }))).toBe(true);
-  expect(minimalShell.contains(container.querySelector('.constellation-graph-card'))).toBe(true);
+  expect(heroBanner.textContent).not.toContain('Add Experience');
   expect(heroBanner.nextElementSibling).toBe(minimalShell);
 
-  // Confirm clutter UI is absent
-  expect(screen.queryByText(/Explore Next/i)).toBeNull();
-  expect(screen.queryByText(/Development History/i)).toBeNull();
-  expect(screen.queryByPlaceholderText(/Search skills/i)).toBeNull();
+  // Confirm Verified status & legend items are completely absent
+  const legend = container.querySelector('.constellation-legend');
+  expect(legend).toBeTruthy();
+  expect(legend.textContent).toContain('Discovered');
+  expect(legend.textContent).toContain('Developing');
+  expect(legend.textContent).not.toContain('Verified');
+  expect(container.querySelector('.legend-dot.verified')).toBeNull();
+  expect(container.querySelector('.constellation-node.status-verified')).toBeNull();
+  expect(screen.queryByRole('button', { name: /Request Verification/i })).toBeNull();
 
   // 1. Add a new skill via + Add Skill inline form
   fireEvent.click(screen.getByRole('button', { name: /Add Skill/i }));
@@ -70,13 +72,18 @@ test('supports + new skill, Add Experience upload into that skill card, Pending/
     expect(dockerNode.getAttribute('aria-pressed')).toBe('true');
   }, { timeout: 3000 });
 
-  // 2. Upload an experience file directly into the newly created Docker field
-  const fileInput = container.querySelector('input[type="file"]');
+  // 2. Upload an experience file from INSIDE the selected skill card
+  const skillCard = container.querySelector('.constellation-experience-card');
+  expect(skillCard).toBeTruthy();
+  const cardAddExpBtn = screen.getByRole('button', { name: /^Add Experience$/i });
+  expect(skillCard.contains(cardAddExpBtn)).toBe(true);
+
+  const fileInput = skillCard.querySelector('input[type="file"]');
   expect(fileInput).toBeTruthy();
   expect(fileInput.getAttribute('accept')).toBe('.pdf, .png, .jpg, .jpeg, .txt');
 
   const inputClickSpy = vi.spyOn(fileInput, 'click');
-  fireEvent.click(screen.getByRole('button', { name: /^Add Experience$/i }));
+  fireEvent.click(cardAddExpBtn);
   expect(inputClickSpy).toHaveBeenCalledTimes(1);
 
   let updatedEvents = 0;
@@ -92,43 +99,28 @@ test('supports + new skill, Add Experience upload into that skill card, Pending/
     const uploadingBtn = screen.getByRole('button', { name: /Uploading\.\.\./i });
     expect(uploadingBtn.disabled).toBe(true);
 
-    // Experience card appears with View file / Download / Request Verification controls
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /^Add Experience$/i }).disabled).toBe(false);
     }, { timeout: 3000 });
 
     const uploadedTitle = await screen.findByText('docker_lab_guide.pdf');
     expect(uploadedTitle).toBeTruthy();
-    expect(screen.getByText('Self-submitted')).toBeTruthy();
     expect(await screen.findByRole('link', { name: /View file/i })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Download/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Request Verification/i })).toBeNull();
+    expect(screen.queryByText('Self-submitted')).toBeNull();
     expect(updatedEvents).toBeGreaterThan(0);
 
-    // 3. Request Verification -> Pending review
-    fireEvent.click(screen.getByRole('button', { name: /Request Verification/i }));
-    await waitFor(() => {
-      expect(screen.getByText('Pending review')).toBeTruthy();
-    }, { timeout: 3000 });
+    // 3. Add a link experience inside the same skill card
+    fireEvent.click(screen.getByRole('button', { name: /Add Link/i }));
+    fireEvent.change(screen.getByLabelText(/Experience link title/i), { target: { value: 'Docker Compose Repo' } });
+    fireEvent.change(screen.getByLabelText(/Experience link URL/i), { target: { value: 'github.com/example/docker-demo' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save Link/i }));
 
-    // 4. Recruiter verifies evidence -> skill promotes to Verified
-    const storedConstellation = await api.getSkillConstellation(STUDENT_USER.id);
-    const dockerSkill = storedConstellation.skills.find((s) => s.name === 'Docker');
-    const evidenceItem = dockerSkill.evidence.find((e) => e.title === 'docker_lab_guide.pdf');
-    await act(async () => {
-      await api.reviewSkillEvidence({
-        evidenceId: evidenceItem.id,
-        reviewer: RECRUITER_USER,
-        decision: 'Verified',
-        note: 'Verified Docker setup evidence.',
-      });
-      window.dispatchEvent(new Event('kairos_constellation_updated'));
-    });
+    expect(await screen.findByText('Docker Compose Repo')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /View reference/i })).toBeTruthy();
 
-    await waitFor(() => {
-      expect(screen.getByText('Verified ✓')).toBeTruthy();
-    }, { timeout: 3000 });
-
-    // 5. Delete Skill via inline confirmation removes Docker node cleanly
+    // 4. Delete Skill removes Docker node cleanly
     fireEvent.click(screen.getByRole('button', { name: /^Delete Skill$/i }));
     fireEvent.click(screen.getByRole('button', { name: /Confirm Delete/i }));
 

@@ -1,15 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
-  CheckCircle2,
   Compass,
   Download,
   ExternalLink,
   Eye,
   FileText,
+  Link2,
   Plus,
   RefreshCw,
-  ShieldCheck,
   Sparkles,
   Trash2,
   Upload,
@@ -21,7 +20,6 @@ import {
   loadSkillConstellation,
   removeConstellationEvidence,
   removeConstellationSkill,
-  requestConstellationVerification,
   updateConstellationSkill,
 } from '../store/constellationSlice';
 import { useNotifications } from '../context/NotificationContext';
@@ -37,35 +35,8 @@ const DEFAULT_CATEGORIES = [
   { id: 'Data & Analytics', label: 'Data & Analytics' },
 ];
 
-const CATEGORY_HINTS = [
-  { category: 'Design', pattern: /(figma|design|ui|ux|wireframe|prototype|poster|canva)/i },
-  { category: 'Data & Analytics', pattern: /(data|sql|analytics|pandas|numpy|tableau|excel|ml|ai|python)/i },
-  { category: 'Communication', pattern: /(write|writing|doc|article|blog|speech|pitch|presentation|deck)/i },
-  { category: 'Collaboration', pattern: /(team|lead|leader|mentor|club|volunteer|workshop|manage)/i },
-];
-
-function inferCategoryFromFilename(fileName) {
-  const match = CATEGORY_HINTS.find((entry) => entry.pattern.test(fileName));
-  return match ? match.category : 'Development';
-}
-
-function buildNodeTitle(fileName, existingSkills) {
-  const withoutExt = fileName.replace(/\.[^/.]+$/, '');
-  const cleaned = withoutExt.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const baseTitle = (cleaned || fileName).slice(0, 36).trim();
-
-  const existingNames = new Set(
-    (existingSkills || []).map((skill) => String(skill.name || '').trim().toLowerCase())
-  );
-  if (!existingNames.has(baseTitle.toLowerCase())) {
-    return baseTitle;
-  }
-
-  let suffix = 2;
-  while (existingNames.has(`${baseTitle} (${suffix})`.toLowerCase())) {
-    suffix += 1;
-  }
-  return `${baseTitle} (${suffix})`;
+function normalizeDisplayStatus(status) {
+  return status === 'developing' || status === 'verified' ? 'developing' : 'discovered';
 }
 
 function formatFileSize(bytes) {
@@ -77,7 +48,7 @@ function formatFileSize(bytes) {
 
 /**
  * Minimized Skill Constellation view preserving node/edge graph interactions,
- * inline skill creation (+), experience file uploads & cards, verification status flow, and skill deletion.
+ * inline skill creation (+), per-skill experience uploads & links, and skill deletion.
  */
 export default function SkillConstellationPage({ user }) {
   const dispatch = useDispatch();
@@ -94,6 +65,10 @@ export default function SkillConstellationPage({ user }) {
   const [addingSkill, setAddingSkill] = useState(false);
 
   const [uploading, setUploading] = useState(false);
+  const [showLinkForm, setShowLinkForm] = useState(false);
+  const [linkTitle, setLinkTitle] = useState('');
+  const [linkUrl, setLinkUrl] = useState('');
+  const [savingLink, setSavingLink] = useState(false);
   const [confirmDeleteSkill, setConfirmDeleteSkill] = useState(false);
   const [actionError, setActionError] = useState('');
   const [fileUrlsById, setFileUrlsById] = useState({});
@@ -101,6 +76,7 @@ export default function SkillConstellationPage({ user }) {
 
   const fileInputRef = useRef(null);
   const newSkillInputRef = useRef(null);
+  const linkTitleInputRef = useRef(null);
 
   const userId = user?.id;
   const refreshConstellation = useCallback(() => {
@@ -143,6 +119,12 @@ export default function SkillConstellationPage({ user }) {
     }
   }, [showAddForm]);
 
+  useEffect(() => {
+    if (showLinkForm) {
+      linkTitleInputRef.current?.focus();
+    }
+  }, [showLinkForm]);
+
   // Load persisted uploaded File/Blob URLs for the selected skill's experience cards.
   useEffect(() => {
     let active = true;
@@ -183,6 +165,7 @@ export default function SkillConstellationPage({ user }) {
   const handleSelectSkill = (skillId) => {
     setSelectedSkillId(skillId);
     setConfirmDeleteSkill(false);
+    setShowLinkForm(false);
     setActionError('');
   };
 
@@ -226,40 +209,21 @@ export default function SkillConstellationPage({ user }) {
   };
 
   const handleExperienceClick = () => {
-    if (uploading) return;
+    if (uploading || !selectedSkill?.skill_id) return;
     fileInputRef.current?.click();
   };
 
   const handleExperienceFileChange = async (event) => {
     const file = event.target.files?.[0];
-    if (!file || !user?.id) return;
+    if (!file || !selectedSkill?.skill_id || !user?.id) return;
 
+    const targetSkillId = selectedSkill.skill_id;
+    const targetSkillName = selectedSkill.name;
     setActionError('');
     setUploading(true);
     try {
       // Simulate upload latency until a backend file storage endpoint is connected.
       await new Promise((resolve) => setTimeout(resolve, 650));
-
-      let targetSkillId = selectedSkill?.skill_id || null;
-      let targetSkillName = selectedSkill?.name || '';
-
-      if (!targetSkillId) {
-        const nodeTitle = buildNodeTitle(file.name, allSkills);
-        const category = inferCategoryFromFilename(file.name);
-        const createdSkill = await dispatch(
-          addConstellationSkill({
-            studentId: user.id,
-            actor: user,
-            customName: nodeTitle,
-            category,
-            status: 'developing',
-            selfNote: `Experience uploaded from ${file.name}`,
-          })
-        ).unwrap();
-        targetSkillId = createdSkill.skill_id;
-        targetSkillName = createdSkill.name;
-        setSelectedSkillId(targetSkillId);
-      }
 
       const createdEvidence = await dispatch(
         addConstellationEvidence({
@@ -278,7 +242,7 @@ export default function SkillConstellationPage({ user }) {
       window.dispatchEvent(new Event('kairos_constellation_updated'));
       addNotification({
         title: 'Experience uploaded',
-        body: `"${file.name}" saved under ${targetSkillName}. You can inspect it or request verification anytime.`,
+        body: `"${file.name}" saved under ${targetSkillName}.`,
         type: 'portfolio',
       });
     } catch (err) {
@@ -292,6 +256,50 @@ export default function SkillConstellationPage({ user }) {
     } finally {
       setUploading(false);
       event.target.value = '';
+    }
+  };
+
+  const handleAddLinkSubmit = async (e) => {
+    e.preventDefault();
+    if (!selectedSkill?.skill_id || !user?.id) return;
+
+    const trimmedTitle = linkTitle.trim();
+    const rawUrl = linkUrl.trim();
+    if (!trimmedTitle || !rawUrl) {
+      setActionError('Please enter both a link title and URL.');
+      return;
+    }
+
+    const normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+    setActionError('');
+    setSavingLink(true);
+    try {
+      await dispatch(
+        addConstellationEvidence({
+          studentId: user.id,
+          skillId: selectedSkill.skill_id,
+          actor: user,
+          title: trimmedTitle,
+          evidenceType: 'Project',
+          description: 'Reference link',
+          referenceUrl: normalizedUrl,
+          requestVerification: false,
+        })
+      ).unwrap();
+
+      setLinkTitle('');
+      setLinkUrl('');
+      setShowLinkForm(false);
+      window.dispatchEvent(new Event('kairos_constellation_updated'));
+      addNotification({
+        title: 'Experience link added',
+        body: `"${trimmedTitle}" attached to ${selectedSkill.name}.`,
+        type: 'portfolio',
+      });
+    } catch (err) {
+      setActionError(err?.message || 'Could not save experience link.');
+    } finally {
+      setSavingLink(false);
     }
   };
 
@@ -310,28 +318,6 @@ export default function SkillConstellationPage({ user }) {
       window.dispatchEvent(new Event('kairos_constellation_updated'));
     } catch (err) {
       setActionError(err?.message || 'Could not update skill status.');
-    }
-  };
-
-  const handleRequestVerification = async (evidenceId) => {
-    if (!user?.id) return;
-    setActionError('');
-    try {
-      await dispatch(
-        requestConstellationVerification({
-          evidenceId,
-          studentId: user.id,
-          actor: user,
-        })
-      ).unwrap();
-      window.dispatchEvent(new Event('kairos_constellation_updated'));
-      addNotification({
-        title: 'Verification requested',
-        body: 'Status changed to Pending review for recruiters inspecting your portfolio.',
-        type: 'portfolio',
-      });
-    } catch (err) {
-      setActionError(err?.message || 'Could not request verification.');
     }
   };
 
@@ -389,9 +375,7 @@ export default function SkillConstellationPage({ user }) {
 
   const loading = status === 'loading' && !constellation;
   const activeError = actionError || error;
-  const hasVerifiedEvidence = Boolean(
-    selectedSkill?.evidence?.some((ev) => ev.verification_status === 'Verified')
-  );
+  const selectedDisplayStatus = selectedSkill ? normalizeDisplayStatus(selectedSkill.status) : 'discovered';
 
   return (
     <main className="student-workspace-content constellation-page constellation-minimal-page">
@@ -400,7 +384,7 @@ export default function SkillConstellationPage({ user }) {
           <p className="small-heading">SKILL CONSTELLATION</p>
           <h1>Your skill graph</h1>
           <p>
-            Use + to write a new skill, click any node to upload experiences and track verification, or delete skills anytime.
+            Use + to write a new skill, click any node to upload experiences or add links, or delete skills anytime.
           </p>
         </div>
 
@@ -416,23 +400,6 @@ export default function SkillConstellationPage({ user }) {
           >
             {showAddForm ? <X size={15} /> : <Plus size={15} />}
             {showAddForm ? 'Close' : 'Add Skill'}
-          </button>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".pdf, .png, .jpg, .jpeg, .txt"
-            onChange={handleExperienceFileChange}
-            style={{ display: 'none' }}
-            aria-hidden="true"
-          />
-          <button
-            type="button"
-            className="constellation-btn hero-gold"
-            onClick={handleExperienceClick}
-            disabled={uploading}
-          >
-            <Upload size={15} /> {uploading ? 'Uploading...' : 'Add Experience'}
           </button>
         </div>
       </section>
@@ -514,22 +481,18 @@ export default function SkillConstellationPage({ user }) {
                   <div>
                     <div className="constellation-experience-meta">
                       <span className="constellation-node-cat">{selectedSkill.category}</span>
-                      <span className={`skill-status-pill ${selectedSkill.status}`}>
-                        {selectedSkill.status === 'verified' ? (
-                          <CheckCircle2 size={12} />
-                        ) : selectedSkill.status === 'developing' ? (
+                      <span className={`skill-status-pill ${selectedDisplayStatus}`}>
+                        {selectedDisplayStatus === 'developing' ? (
                           <Sparkles size={12} />
                         ) : (
                           <Compass size={12} />
                         )}
-                        {selectedSkill.status}
+                        {selectedDisplayStatus}
                       </span>
                     </div>
                     <h2>{selectedSkill.name}</h2>
                     <small>
-                      {hasVerifiedEvidence
-                        ? 'Verified status is backed by recruiter-verified evidence.'
-                        : 'Upload an experience and click Request Verification to send it for recruiter review.'}
+                      Upload PDFs, images, text files, or add project links specifically for {selectedSkill.name}.
                     </small>
                   </div>
 
@@ -537,29 +500,49 @@ export default function SkillConstellationPage({ user }) {
                     <div className="skill-status-toggle-row" role="group" aria-label="Skill status">
                       <button
                         type="button"
-                        className={`skill-status-btn ${selectedSkill.status === 'discovered' ? 'active' : ''}`}
-                        disabled={hasVerifiedEvidence}
+                        className={`skill-status-btn ${selectedDisplayStatus === 'discovered' ? 'active' : ''}`}
                         onClick={() => handleUpdateStatus('discovered')}
                       >
                         Discovered
                       </button>
                       <button
                         type="button"
-                        className={`skill-status-btn ${selectedSkill.status === 'developing' ? 'active' : ''}`}
-                        disabled={hasVerifiedEvidence}
+                        className={`skill-status-btn ${selectedDisplayStatus === 'developing' ? 'active' : ''}`}
                         onClick={() => handleUpdateStatus('developing')}
                       >
                         Developing
                       </button>
-                      <button
-                        type="button"
-                        className={`skill-status-btn ${selectedSkill.status === 'verified' ? 'active' : ''}`}
-                        disabled
-                        title="Earned automatically once a recruiter verifies at least one uploaded experience"
-                      >
-                        Verified {hasVerifiedEvidence ? '✓' : '(needs verified)'}
-                      </button>
                     </div>
+
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".pdf, .png, .jpg, .jpeg, .txt"
+                      onChange={handleExperienceFileChange}
+                      style={{ display: 'none' }}
+                      aria-hidden="true"
+                    />
+                    <button
+                      type="button"
+                      className="constellation-btn primary constellation-card-upload-btn"
+                      onClick={handleExperienceClick}
+                      disabled={uploading}
+                    >
+                      <Upload size={15} /> {uploading ? 'Uploading...' : 'Add Experience'}
+                    </button>
+
+                    <button
+                      type="button"
+                      className={`constellation-btn ${showLinkForm ? 'primary' : 'secondary'}`}
+                      onClick={() => {
+                        setShowLinkForm((open) => !open);
+                        setActionError('');
+                      }}
+                      aria-expanded={showLinkForm}
+                    >
+                      {showLinkForm ? <X size={14} /> : <Link2 size={14} />}
+                      {showLinkForm ? 'Close Link' : 'Add Link'}
+                    </button>
 
                     {!confirmDeleteSkill ? (
                       <button
@@ -590,22 +573,44 @@ export default function SkillConstellationPage({ user }) {
                   </div>
                 </div>
 
+                {showLinkForm && (
+                  <form className="constellation-inline-link-form" onSubmit={handleAddLinkSubmit} noValidate>
+                    <input
+                      ref={linkTitleInputRef}
+                      type="text"
+                      value={linkTitle}
+                      onChange={(e) => setLinkTitle(e.target.value)}
+                      placeholder="Link title (e.g. Portfolio Demo, GitHub Repo)..."
+                      aria-label="Experience link title"
+                    />
+                    <input
+                      type="url"
+                      value={linkUrl}
+                      onChange={(e) => setLinkUrl(e.target.value)}
+                      placeholder="https://example.com/project"
+                      aria-label="Experience link URL"
+                    />
+                    <button type="submit" className="constellation-btn primary" disabled={savingLink}>
+                      <Link2 size={14} /> {savingLink ? 'Saving...' : 'Save Link'}
+                    </button>
+                  </form>
+                )}
+
                 <div className="constellation-experiences-subbar">
                   <strong>
                     <FileText size={14} /> Uploaded Experiences for {selectedSkill.name} ({selectedSkill.evidence.length})
                   </strong>
-                  <small>Accepts PDF, PNG, JPG, or TXT files via Add Experience</small>
+                  <small>Accepts PDF, PNG, JPG, TXT files or reference links</small>
                 </div>
 
                 {selectedSkill.evidence.length === 0 ? (
                   <div className="constellation-empty-exp">
-                    No experiences uploaded in <strong>{selectedSkill.name}</strong> yet. Click{' '}
-                    <strong>Add Experience</strong> above to upload a PDF, image, or text file into this skill.
+                    No experiences added for <strong>{selectedSkill.name}</strong> yet. Click{' '}
+                    <strong>Add Experience</strong> above to upload a file or <strong>Add Link</strong> to attach a URL.
                   </div>
                 ) : (
                   <div className="constellation-exp-grid">
                     {selectedSkill.evidence.map((ev) => {
-                      const badgeClass = ev.verification_status.toLowerCase().replace(' ', '-');
                       const uploadedFile = fileUrlsById[ev.id];
 
                       return (
@@ -615,21 +620,9 @@ export default function SkillConstellationPage({ user }) {
                               <span className="evidence-type-badge">{ev.evidence_type}</span>
                               <strong>{ev.title}</strong>
                             </div>
-                            <span className={`verification-badge ${badgeClass}`}>
-                              {ev.verification_status}
-                            </span>
                           </div>
 
                           {ev.description && <p className="constellation-exp-desc">{ev.description}</p>}
-
-                          {ev.reviewer_note && (
-                            <p
-                              className="constellation-exp-note"
-                              style={{ color: ev.verification_status === 'Rejected' ? 'var(--error)' : 'var(--green)' }}
-                            >
-                              <strong>Reviewer ({ev.reviewer_name}):</strong> {ev.reviewer_note}
-                            </p>
-                          )}
 
                           <div className="constellation-exp-footer">
                             <small>
@@ -667,16 +660,6 @@ export default function SkillConstellationPage({ user }) {
                                 </a>
                               )}
 
-                              {(ev.verification_status === 'Self-submitted' || ev.verification_status === 'Rejected') && (
-                                <button
-                                  type="button"
-                                  className="constellation-btn secondary"
-                                  onClick={() => handleRequestVerification(ev.id)}
-                                >
-                                  <ShieldCheck size={12} /> Request Verification
-                                </button>
-                              )}
-
                               <button
                                 type="button"
                                 className="constellation-btn danger"
@@ -695,7 +678,7 @@ export default function SkillConstellationPage({ user }) {
               </section>
             ) : (
               <div className="constellation-empty-exp">
-                No skills in your constellation yet. Click <strong>+ Add Skill</strong> to write one, or upload an experience file above.
+                No skills in your constellation yet. Click <strong>+ Add Skill</strong> above to write one and start uploading experiences.
               </div>
             )}
           </div>
