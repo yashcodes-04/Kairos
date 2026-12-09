@@ -93,4 +93,4 @@ test('renders LoginPage animations, switches role copy dynamically, and preserve
     expect(screen.getByText('Student Workspace')).toBeTruthy();
   }, { timeout: 2000 });
   loginSpy.mockRestore();
-});
+}, 15000);

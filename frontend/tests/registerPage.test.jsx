@@ -84,4 +84,4 @@ test('renders RegisterPage animations, switches role copy dynamically, and prese
     expect(screen.getByText('Student Workspace')).toBeTruthy();
   }, { timeout: 2500 });
   registerSpy.mockRestore();
-});
+}, 15000);

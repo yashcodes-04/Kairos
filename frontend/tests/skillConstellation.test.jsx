@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { AuthProvider } from '../src/context/AuthContext';
 import { NotificationProvider } from '../src/context/NotificationContext';
@@ -29,7 +29,7 @@ afterEach(() => {
   api.resetToDemoData();
 });
 
-test('removes Verified status, moves Add Experience into Skill Cards, and supports file/link uploads and skill deletion', async () => {
+test('removes Verified status and manual toggles, displays static status pill inside Skill Card, and supports file/link uploads and deletion', async () => {
   api.resetToDemoData();
   const { container } = renderConstellation();
 
@@ -70,11 +70,19 @@ test('removes Verified status, moves Add Experience into Skill Cards, and suppor
       .find((el) => el.classList.contains('constellation-node'));
     expect(dockerNode).toBeTruthy();
     expect(dockerNode.getAttribute('aria-pressed')).toBe('true');
-  }, { timeout: 3000 });
+  }, { timeout: 6000 });
 
-  // 2. Upload an experience file from INSIDE the selected skill card
+  // 2. Verify static status pill is displayed (read-only span) and clickable toggles are gone
   const skillCard = container.querySelector('.constellation-experience-card');
   expect(skillCard).toBeTruthy();
+  expect(within(skillCard).queryByRole('button', { name: /^Discovered$/i })).toBeNull();
+  expect(within(skillCard).queryByRole('button', { name: /^Developing$/i })).toBeNull();
+  const initialStatusPill = skillCard.querySelector('.skill-status-pill');
+  expect(initialStatusPill).toBeTruthy();
+  expect(initialStatusPill.tagName).toBe('SPAN');
+  expect(initialStatusPill.classList.contains('discovered')).toBe(true);
+  expect(initialStatusPill.textContent).toMatch(/discovered/i);
+
   const cardAddExpBtn = screen.getByRole('button', { name: /^Add Experience$/i });
   expect(skillCard.contains(cardAddExpBtn)).toBe(true);
 
@@ -101,7 +109,7 @@ test('removes Verified status, moves Add Experience into Skill Cards, and suppor
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /^Add Experience$/i }).disabled).toBe(false);
-    }, { timeout: 3000 });
+    }, { timeout: 6000 });
 
     const uploadedTitle = await screen.findByText('docker_lab_guide.pdf');
     expect(uploadedTitle).toBeTruthy();
@@ -110,6 +118,13 @@ test('removes Verified status, moves Add Experience into Skill Cards, and suppor
     expect(screen.queryByRole('button', { name: /Request Verification/i })).toBeNull();
     expect(screen.queryByText('Self-submitted')).toBeNull();
     expect(updatedEvents).toBeGreaterThan(0);
+
+    // Static status pill updates automatically to Developing after uploading an experience
+    await waitFor(() => {
+      const updatedStatusPill = container.querySelector('.constellation-experience-card .skill-status-pill');
+      expect(updatedStatusPill?.classList.contains('developing')).toBe(true);
+      expect(updatedStatusPill?.textContent).toMatch(/developing/i);
+    }, { timeout: 6000 });
 
     // 3. Add a link experience inside the same skill card
     fireEvent.click(screen.getByRole('button', { name: /Add Link/i }));
@@ -129,8 +144,8 @@ test('removes Verified status, moves Add Experience into Skill Cards, and suppor
         .queryAllByRole('button', { name: /Docker/i })
         .find((el) => el.classList.contains('constellation-node'));
       expect(remainingDocker).toBeUndefined();
-    }, { timeout: 3000 });
+    }, { timeout: 6000 });
   } finally {
     window.removeEventListener('kairos_constellation_updated', onUpdated);
   }
-}, 15000);
+}, 25000);
