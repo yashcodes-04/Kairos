@@ -10984,3 +10984,81 @@ body.is-signing-out #root {
     grid-template-columns: 1fr;
   }
 }
+
+/* ========================================================
+   Sign-Up / Register Page Animations (Scoped to .register-page)
+   ======================================================== */
+.register-constellation-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.14;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.register-page .register-brand,
+.auth-animated-page .register-brand {
+  position: relative;
+  z-index: 1;
+}
+
+.register-page .welcome-panel,
+.register-page .welcome-copy,
+.register-page .connection-card,
+.auth-animated-page .welcome-panel,
+.auth-animated-page .welcome-copy,
+.auth-animated-page .connection-card {
+  animation: none;
+}
+
+.register-role-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  transition: border-color 0.2s ease;
+}
+
+.register-role-card:hover {
+  transform: none;
+}
+
+.register-role-card.selected {
+  background: transparent;
+  border-color: var(--green);
+  box-shadow: none;
+}
+
+.register-role-highlight {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--light-green);
+  box-shadow: inset 0 0 0 1px var(--green);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.register-role-card .role-icon,
+.register-role-copy {
+  position: relative;
+  z-index: 1;
+}
+
+.register-submit-btn {
+  transition: background-color 0.2s ease;
+  will-change: transform;
+}
+
+.register-submit-btn:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+
+.register-submit-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
