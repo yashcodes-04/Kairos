@@ -7,7 +7,6 @@ import {
   CalendarCheck2,
   ChartNoAxesCombined,
   CheckCheck,
-  Compass,
   FilePenLine,
   FileText,
   History,
@@ -46,7 +45,6 @@ export default function Navbar({ workspaceLabel, activePage, onNavChange }) {
   const pageLabels = {
     jobs: 'Job opportunities',
     'recently-viewed': 'Recently viewed jobs',
-    constellation: 'Skill Constellation',
     skills: 'Skill Exchange',
     applications: 'My applications',
     'booked-sessions': 'Booked sessions',
@@ -101,7 +99,6 @@ export default function Navbar({ workspaceLabel, activePage, onNavChange }) {
     { key: 'jobs', label: 'Job opportunities', desc: 'Explore open student positions', icon: BriefcaseBusiness },
     { key: 'recently-viewed', label: 'Recently viewed', desc: 'Revisit the last 5 jobs you opened', icon: History },
     { key: 'applications', label: 'My applications', desc: 'Track your submitted applications', icon: FileText },
-    { key: 'constellation', label: 'Skill constellation', desc: 'Map connected skills & verified evidence', icon: Compass },
     { key: 'skills', label: 'Skill exchange', desc: 'Browse & join peer learning sessions', icon: BookOpen },
     { key: 'booked-sessions', label: 'Booked sessions', desc: 'View upcoming registered sessions', icon: CalendarCheck2 },
     { key: 'my-sessions', label: 'My sessions', desc: 'Manage sessions you teach', icon: Presentation },

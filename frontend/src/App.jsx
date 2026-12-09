@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useLayoutEffect } from 'react';
-import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { NotificationProvider } from './context/NotificationContext';
@@ -55,14 +55,6 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRole="Student">
                   <StudentDashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/constellation"
-              element={
-                <ProtectedRoute allowedRole="Student">
-                  <Navigate to="/student?tab=constellation" replace />
                 </ProtectedRoute>
               }
             />
