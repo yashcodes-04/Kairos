@@ -210,6 +210,145 @@ const computeCustomSkillCoordinates = (category, existingSkills) => {
   };
 };
 
+const resolveProjectPrimaryTech = (project, currentMasterSkills = [], ownedSkillIds = new Set()) => {
+  const explicit = (project?.primaryTech || '').trim();
+  if (explicit) return explicit;
+  const tokens = (project?.stack || '')
+    .split(/[,·•|/]+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (tokens.length === 0) return '';
+
+  // Prefer a skill the student already has in their constellation
+  const ownedMatch = tokens.find((token) => {
+    const norm = normalizeSkillName(token);
+    return currentMasterSkills.some(
+      (m) => ownedSkillIds.has(Number(m.id)) && normalizeSkillName(m.name) === norm
+    );
+  });
+  if (ownedMatch) return ownedMatch;
+
+  // Next prefer any existing master skill
+  const masterMatch = tokens.find((token) => {
+    const norm = normalizeSkillName(token);
+    return currentMasterSkills.some((m) => normalizeSkillName(m.name) === norm);
+  });
+  return masterMatch || tokens[0];
+};
+
+const syncPortfolioProjectsToConstellation = (studentId, projects) => {
+  if (!Array.isArray(projects) || projects.length === 0) return;
+
+  masterSkills = loadStoredMasterSkills();
+  studentSkills = loadStoredStudentSkills();
+  skillEvidence = loadStoredSkillEvidence();
+  const nowIso = new Date().toISOString();
+  let masterChanged = false;
+  let studentSkillsChanged = false;
+  let evidenceChanged = false;
+
+  // Remove stale combined nodes previously created from multi-tech stacks (e.g. "HTML · CSS · JavaScript")
+  const staleCombinedIds = new Set(
+    masterSkills
+      .filter((m) => m.description === 'Skill added from portfolio project.' && /[,·•|/]/.test(m.name || ''))
+      .map((m) => Number(m.id))
+  );
+  if (staleCombinedIds.size > 0) {
+    masterSkills = masterSkills.filter((m) => !staleCombinedIds.has(Number(m.id)));
+    studentSkills = studentSkills.filter((ss) => !staleCombinedIds.has(Number(ss.skill_id)));
+    skillEvidence = skillEvidence.filter((e) => !staleCombinedIds.has(Number(e.skill_id)));
+    masterChanged = true;
+    studentSkillsChanged = true;
+    evidenceChanged = true;
+  }
+
+  const ownedSkillIds = new Set(
+    studentSkills
+      .filter((ss) => Number(ss.student_id) === Number(studentId))
+      .map((ss) => Number(ss.skill_id))
+  );
+
+  projects.forEach((project, idx) => {
+    const title = (project?.title || '').trim();
+    const targetTech = resolveProjectPrimaryTech(project, masterSkills, ownedSkillIds);
+    if (!title || !targetTech) return;
+
+    const norm = normalizeSkillName(targetTech);
+    let master = masterSkills.find((m) => normalizeSkillName(m.name) === norm);
+    if (!master) {
+      const coords = computeCustomSkillCoordinates('Development', masterSkills);
+      master = {
+        id: Date.now() + Math.floor(Math.random() * 1000) + idx,
+        name: targetTech,
+        category: 'Development',
+        description: 'Skill added from portfolio project.',
+        x: coords.x,
+        y: coords.y,
+      };
+      masterSkills.push(master);
+      masterChanged = true;
+    }
+
+    const hasStudentSkill = studentSkills.some(
+      (ss) => Number(ss.student_id) === Number(studentId) && Number(ss.skill_id) === Number(master.id)
+    );
+    if (!hasStudentSkill) {
+      studentSkills.push({
+        id: Date.now() + Math.floor(Math.random() * 1000) + idx + 100,
+        student_id: Number(studentId),
+        skill_id: master.id,
+        status: 'developing',
+        self_note: `Project experience: ${title}`,
+        added_at: nowIso,
+        updated_at: nowIso,
+      });
+      ownedSkillIds.add(Number(master.id));
+      studentSkillsChanged = true;
+    }
+
+    const sourceId = `project:${title}`;
+    const existingEvidence = skillEvidence.find(
+      (e) =>
+        Number(e.student_id) === Number(studentId) &&
+        Number(e.skill_id) === Number(master.id) &&
+        (e.source_id === sourceId || normalizeSkillName(e.title) === normalizeSkillName(title))
+    );
+    const description = `${project.stack ? `[${project.stack}] ` : ''}${project.description || ''}`.trim();
+    const referenceUrl = project.repoUrl || project.liveUrl || '';
+
+    if (existingEvidence) {
+      if (existingEvidence.description !== description || existingEvidence.reference_url !== referenceUrl) {
+        existingEvidence.description = description;
+        existingEvidence.reference_url = referenceUrl;
+        evidenceChanged = true;
+      }
+    } else {
+      skillEvidence.push({
+        id: Date.now() + Math.floor(Math.random() * 1000) + idx + 200,
+        student_id: Number(studentId),
+        skill_id: Number(master.id),
+        title,
+        evidence_type: 'Project',
+        source_id: sourceId,
+        description,
+        reference_url: referenceUrl,
+        submitted_at: nowIso,
+        verification_status: 'Self-submitted',
+        reviewer_id: null,
+        reviewer_name: '',
+        reviewer_role: '',
+        reviewer_note: '',
+        reviewed_at: null,
+      });
+      evidenceChanged = true;
+    }
+  });
+
+  if (masterChanged) saveStoredMasterSkills(masterSkills);
+  if (studentSkillsChanged) saveStoredStudentSkills(studentSkills);
+  if (evidenceChanged) saveStoredSkillEvidence(skillEvidence);
+};
+
 const loadStoredApplications = () => {
   try {
     const raw = localStorage.getItem('kairos_applications');
@@ -840,6 +979,11 @@ const mockApi = {
         }
       });
       saveStoredStudentSkills(studentSkills);
+      syncPortfolioProjectsToConstellation(studentId, portfolio.projects);
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('kairos_constellation_updated'));
+      }
 
       return { success: true };
     }),
@@ -1513,17 +1657,24 @@ const mockApi = {
 
   // Skill Constellation Actions
   getSkillConstellation: async (studentId) =>
-    asyncWrap(() => {
+    asyncWrap(async () => {
+      students = loadStoredStudents();
+      const student = students.find((s) => Number(s.id) === Number(studentId));
+      const storedPortfolio = await getPortfolioRecord(studentId).catch(() => null);
+      const portfolioProjects = Array.isArray(storedPortfolio?.projects)
+        ? storedPortfolio.projects
+        : (Array.isArray(student?.projects) ? student.projects : []);
+      syncPortfolioProjectsToConstellation(studentId, portfolioProjects);
+
       masterSkills = loadStoredMasterSkills();
       skillRelationships = loadStoredSkillRelationships();
       studentSkills = loadStoredStudentSkills();
       skillEvidence = loadStoredSkillEvidence();
       skillHistory = loadStoredSkillHistory();
-      students = loadStoredStudents();
-
-      const student = students.find((s) => Number(s.id) === Number(studentId));
       const myStudentSkills = studentSkills.filter((ss) => Number(ss.student_id) === Number(studentId));
-      const myEvidence = skillEvidence.filter((e) => Number(e.student_id) === Number(studentId));
+      const myEvidence = skillEvidence.filter(
+        (e) => Number(e.student_id) === Number(studentId) && e.evidence_type !== 'Workshop'
+      );
       const myHistory = skillHistory
         .filter((h) => Number(h.student_id) === Number(studentId))
         .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
@@ -1674,7 +1825,7 @@ const mockApi = {
     }),
 
   getAvailableEvidenceSources: async (studentId) =>
-    asyncWrap(() => {
+    asyncWrap(async () => {
       students = loadStoredStudents();
       skillSessions = loadStoredSessions();
       sessionBookings = loadStoredBookings();
@@ -1682,10 +1833,16 @@ const mockApi = {
       jobs = loadStoredJobs();
 
       const student = students.find((s) => Number(s.id) === Number(studentId));
-      const projectSources = (Array.isArray(student?.projects) ? student.projects : []).map((proj) => ({
+      const storedPortfolio = await getPortfolioRecord(studentId).catch(() => null);
+      const portfolioProjects = Array.isArray(storedPortfolio?.projects)
+        ? storedPortfolio.projects
+        : (Array.isArray(student?.projects) ? student.projects : []);
+      const projectSources = portfolioProjects.map((proj) => ({
         source_id: `project:${proj.title}`,
         evidence_type: 'Project',
         title: proj.title,
+        primaryTech: resolveProjectPrimaryTech(proj),
+        stack: proj.stack || '',
         description: `${proj.stack ? `[${proj.stack}] ` : ''}${proj.description || ''}`.trim(),
         reference_url: proj.repoUrl || proj.liveUrl || '',
         badge: 'Portfolio project · Starts Self-submitted',

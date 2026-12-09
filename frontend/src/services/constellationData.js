@@ -186,23 +186,6 @@ export const INITIAL_SKILL_EVIDENCE = [
     reviewed_at: null,
   },
   {
-    id: 8003,
-    student_id: 1,
-    skill_id: 4,
-    title: 'Hosted Workshop: React hooks, made practical',
-    evidence_type: 'Workshop',
-    source_id: 'session:101',
-    description: 'Peer-led 60 min workshop helping students master useState, useEffect, and custom hooks.',
-    reference_url: '',
-    submitted_at: daysAgo(2),
-    verification_status: 'Self-submitted',
-    reviewer_id: null,
-    reviewer_name: '',
-    reviewer_role: '',
-    reviewer_note: '',
-    reviewed_at: null,
-  },
-  {
     id: 8004,
     student_id: 1,
     skill_id: 3,
@@ -241,6 +224,5 @@ export const INITIAL_SKILL_EVIDENCE = [
 export const INITIAL_SKILL_HISTORY = [
   { id: 9001, student_id: 1, skill_id: 1, skill_name: 'JavaScript', event_type: 'evidence_verified', summary: 'JavaScript evidence "Cafe ordering interface" verified by Gurpreet Singh.', created_at: daysAgo(4) },
   { id: 9002, student_id: 1, skill_id: 4, skill_name: 'React', event_type: 'verification_requested', summary: 'Submitted "Campus event finder" project for recruiter verification.', created_at: daysAgo(3) },
-  { id: 9003, student_id: 1, skill_id: 4, skill_name: 'React', event_type: 'evidence_added', summary: 'Linked Skill Exchange workshop "React hooks, made practical".', created_at: daysAgo(2) },
   { id: 9004, student_id: 1, skill_id: 14, skill_name: 'Figma', event_type: 'skill_added', summary: 'Added Figma (Design) as Discovered.', created_at: daysAgo(10) },
 ];

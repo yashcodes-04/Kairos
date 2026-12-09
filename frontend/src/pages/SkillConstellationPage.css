@@ -1199,3 +1199,60 @@
     grid-template-columns: 1fr;
   }
 }
+
+.constellation-inline-project-picker {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--cream);
+}
+
+.constellation-project-picker-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.constellation-project-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.constellation-project-picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.constellation-project-picker-row strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.constellation-project-picker-row small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.dark-theme .constellation-inline-project-picker {
+  background: #161b22;
+  border-color: #2d333b;
+}
+
+.dark-theme .constellation-project-picker-row {
+  background: #0e1117;
+  border-color: #2d333b;
+}
+
+.dark-theme .constellation-project-picker-row strong {
+  color: #e6edf3;
+}

@@ -1,11 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Check,
   Download,
   ExternalLink,
   Eye,
   FileText,
-  Link2,
+  FolderKanban,
+  Plus,
   Sparkles,
   Trash2,
   Upload,
@@ -20,30 +21,22 @@ import {
 export default function SkillCard({
   skill,
   fileUrlsById,
+  portfolioProjects = [],
   uploading,
-  savingLink,
+  savingProject,
   onUploadExperience,
-  onAddLink,
+  onAddPortfolioProject,
   onRemoveEvidence,
   onDeleteSkill,
   onClearError,
 }) {
-  const [showLinkForm, setShowLinkForm] = useState(false);
-  const [linkTitle, setLinkTitle] = useState('');
-  const [linkUrl, setLinkUrl] = useState('');
+  const [showProjectPicker, setShowProjectPicker] = useState(false);
   const [confirmDeleteSkill, setConfirmDeleteSkill] = useState(false);
 
   const fileInputRef = useRef(null);
-  const linkTitleInputRef = useRef(null);
 
   const displayStatus =
     skill.status === 'developing' || skill.status === 'verified' ? 'developing' : 'discovered';
-
-  useEffect(() => {
-    if (showLinkForm) {
-      linkTitleInputRef.current?.focus();
-    }
-  }, [showLinkForm]);
 
   const handleUploadClick = () => {
     if (uploading) return;
@@ -55,16 +48,6 @@ export default function SkillCard({
     if (!file) return;
     onUploadExperience(skill.skill_id, file);
     event.target.value = '';
-  };
-
-  const handleLinkFormSubmit = async (event) => {
-    event.preventDefault();
-    const saved = await onAddLink(skill.skill_id, { title: linkTitle, url: linkUrl });
-    if (saved) {
-      setLinkTitle('');
-      setLinkUrl('');
-      setShowLinkForm(false);
-    }
   };
 
   return (
@@ -83,7 +66,7 @@ export default function SkillCard({
           </div>
           <h2>{skill.name}</h2>
           <small>
-            Upload PDFs, images, text files, or add project links specifically for {skill.name}.
+            Upload PDFs, images, text files, or attach portfolio projects for {skill.name}.
           </small>
         </div>
 
@@ -107,15 +90,15 @@ export default function SkillCard({
 
           <button
             type="button"
-            className={`constellation-btn ${showLinkForm ? 'primary' : 'secondary'}`}
+            className={`constellation-btn ${showProjectPicker ? 'primary' : 'secondary'}`}
             onClick={() => {
-              setShowLinkForm((open) => !open);
+              setShowProjectPicker((open) => !open);
               onClearError();
             }}
-            aria-expanded={showLinkForm}
+            aria-expanded={showProjectPicker}
           >
-            {showLinkForm ? <X size={14} /> : <Link2 size={14} />}
-            {showLinkForm ? 'Close Link' : 'Add Link'}
+            {showProjectPicker ? <X size={14} /> : <FolderKanban size={14} />}
+            {showProjectPicker ? 'Close Projects' : 'Portfolio Project'}
           </button>
 
           {!confirmDeleteSkill ? (
@@ -154,40 +137,66 @@ export default function SkillCard({
         </div>
       </div>
 
-      {showLinkForm && (
-        <form className="constellation-inline-link-form" onSubmit={handleLinkFormSubmit} noValidate>
-          <input
-            ref={linkTitleInputRef}
-            type="text"
-            value={linkTitle}
-            onChange={(e) => setLinkTitle(e.target.value)}
-            placeholder="Link title (e.g. Portfolio Demo, GitHub Repo)..."
-            aria-label="Experience link title"
-          />
-          <input
-            type="url"
-            value={linkUrl}
-            onChange={(e) => setLinkUrl(e.target.value)}
-            placeholder="https://example.com/project"
-            aria-label="Experience link URL"
-          />
-          <button type="submit" className="constellation-btn primary" disabled={savingLink}>
-            <Link2 size={14} /> {savingLink ? 'Saving...' : 'Save Link'}
-          </button>
-        </form>
+      {showProjectPicker && (
+        <div className="constellation-inline-project-picker" aria-label="Portfolio projects">
+          {portfolioProjects.length === 0 ? (
+            <p className="constellation-project-picker-empty">
+              No projects found in your student portfolio yet. Add one in Edit Portfolio with a Primary Tech to auto-sync it here.
+            </p>
+          ) : (
+            <div className="constellation-project-picker-list">
+              {portfolioProjects.map((proj) => {
+                const alreadyLinked = Boolean(
+                  skill.evidence?.some(
+                    (ev) => ev.source_id === proj.source_id || ev.title === proj.title
+                  )
+                );
+                return (
+                  <div key={proj.source_id} className="constellation-project-picker-row">
+                    <div>
+                      <strong>{proj.title}</strong>
+                      {(proj.primaryTech || proj.stack) && (
+                        <small>{proj.primaryTech || proj.stack}</small>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="constellation-btn secondary"
+                      disabled={alreadyLinked || savingProject}
+                      onClick={async () => {
+                        const added = await onAddPortfolioProject?.(skill.skill_id, proj);
+                        if (added) setShowProjectPicker(false);
+                      }}
+                    >
+                      {alreadyLinked ? (
+                        <>
+                          <Check size={13} /> Added
+                        </>
+                      ) : (
+                        <>
+                          <Plus size={13} /> Add to {skill.name}
+                        </>
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       )}
 
       <div className="constellation-experiences-subbar">
         <strong>
           <FileText size={14} /> Uploaded Experiences for {skill.name} ({skill.evidence.length})
         </strong>
-        <small>Accepts PDF, PNG, JPG, TXT files or reference links</small>
+        <small>Accepts PDF, PNG, JPG, TXT files or portfolio projects</small>
       </div>
 
       {skill.evidence.length === 0 ? (
         <div className="constellation-empty-exp">
           No experiences added for <strong>{skill.name}</strong> yet. Click{' '}
-          <strong>Add Experience</strong> above to upload a file or <strong>Add Link</strong> to attach a URL.
+          <strong>Add Experience</strong> above to upload a file or <strong>Portfolio Project</strong> to attach a project.
         </div>
       ) : (
         <div className="constellation-exp-grid">

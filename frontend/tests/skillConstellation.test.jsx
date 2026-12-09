@@ -126,16 +126,7 @@ test('removes Verified status and manual toggles, displays static status pill in
       expect(updatedStatusPill?.textContent).toMatch(/developing/i);
     }, { timeout: 6000 });
 
-    // 3. Add a link experience inside the same skill card
-    fireEvent.click(screen.getByRole('button', { name: /Add Link/i }));
-    fireEvent.change(screen.getByLabelText(/Experience link title/i), { target: { value: 'Docker Compose Repo' } });
-    fireEvent.change(screen.getByLabelText(/Experience link URL/i), { target: { value: 'github.com/example/docker-demo' } });
-    fireEvent.click(screen.getByRole('button', { name: /Save Link/i }));
-
-    expect(await screen.findByText('Docker Compose Repo')).toBeTruthy();
-    expect(screen.getByRole('link', { name: /View reference/i })).toBeTruthy();
-
-    // 4. Delete Skill removes Docker node cleanly
+    // 3. Delete Skill removes Docker node cleanly
     fireEvent.click(screen.getByRole('button', { name: /^Delete Skill$/i }));
     fireEvent.click(screen.getByRole('button', { name: /Confirm Delete/i }));
 
@@ -148,4 +139,55 @@ test('removes Verified status and manual toggles, displays static status pill in
   } finally {
     window.removeEventListener('kairos_constellation_updated', onUpdated);
   }
+}, 25000);
+
+test('auto-syncs portfolio projects with primaryTech and allows attaching portfolio projects from SkillCard', async () => {
+  api.resetToDemoData();
+
+  await api.updateStudentPortfolio(STUDENT_USER.id, {
+    bio: 'Building full-stack student apps with React and TypeScript.',
+    skills: ['React', 'JavaScript'],
+    resumeLabel: 'rahul.pdf',
+    projects: [
+      {
+        title: 'Kairos Analytics Board',
+        primaryTech: 'TypeScript',
+        stack: 'TypeScript, React, Vite',
+        description: 'Dashboard for tracking student skill progress.',
+        repoUrl: 'https://github.com/example/kairos-analytics',
+        liveUrl: '',
+      },
+    ],
+  });
+
+  renderConstellation();
+
+  // Auto-synced TypeScript node should appear in the Constellation graph
+  await waitFor(() => {
+    const tsNode = screen
+      .getAllByRole('button', { name: /TypeScript/i })
+      .find((el) => el.classList.contains('constellation-node'));
+    expect(tsNode).toBeTruthy();
+  }, { timeout: 4000 });
+
+  // Selecting TypeScript shows the auto-synced project experience
+  const tsNode = screen
+    .getAllByRole('button', { name: /TypeScript/i })
+    .find((el) => el.classList.contains('constellation-node'));
+  fireEvent.click(tsNode);
+
+  expect(await screen.findByText('Kairos Analytics Board')).toBeTruthy();
+  expect(screen.getByRole('link', { name: /View reference/i })).toBeTruthy();
+
+  // Switch to React node and attach the fetched portfolio project via Portfolio Project picker
+  const reactNode = screen
+    .getAllByRole('button', { name: /React/i })
+    .find((el) => el.classList.contains('constellation-node'));
+  fireEvent.click(reactNode);
+
+  fireEvent.click(screen.getByRole('button', { name: /Portfolio Project/i }));
+  const addToReactBtn = await screen.findByRole('button', { name: /Add to React/i });
+  fireEvent.click(addToReactBtn);
+
+  expect(await screen.findByText('Kairos Analytics Board')).toBeTruthy();
 }, 25000);

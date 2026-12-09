@@ -9,6 +9,7 @@ import {
   removeConstellationSkill,
 } from '../store/constellationSlice';
 import { useNotifications } from '../context/NotificationContext';
+import { api } from '../services/api';
 import ConstellationGraph from '../components/constellation/ConstellationGraph';
 import SkillCard from '../components/constellation/SkillCard';
 import { deleteExperienceFiles, getExperienceFile, saveExperienceFile } from '../utils/experienceFileDb';
@@ -48,7 +49,8 @@ export default function SkillConstellationPage({ user }) {
   const [addingSkill, setAddingSkill] = useState(false);
 
   const [uploading, setUploading] = useState(false);
-  const [savingLink, setSavingLink] = useState(false);
+  const [savingProject, setSavingProject] = useState(false);
+  const [portfolioProjects, setPortfolioProjects] = useState([]);
   const [actionError, setActionError] = useState('');
   const [fileUrlsById, setFileUrlsById] = useState({});
   const [fileRevision, setFileRevision] = useState(0);
@@ -59,6 +61,11 @@ export default function SkillConstellationPage({ user }) {
   const refreshConstellation = useCallback(() => {
     if (!userId) return;
     dispatch(loadSkillConstellation(userId));
+    api.getAvailableEvidenceSources(userId)
+      .then((sources) => {
+        setPortfolioProjects(Array.isArray(sources?.projects) ? sources.projects : []);
+      })
+      .catch(() => {});
   }, [dispatch, userId]);
 
   useEffect(() => {
@@ -220,47 +227,39 @@ export default function SkillConstellationPage({ user }) {
     }
   };
 
-  const handleAddLink = async (skillId, { title, url }) => {
-    if (!skillId || !user?.id) return false;
-
-    const trimmedTitle = title.trim();
-    const rawUrl = url.trim();
-    if (!trimmedTitle || !rawUrl) {
-      setActionError('Please enter both a link title and URL.');
-      return false;
-    }
-
+  const handleAddPortfolioProject = async (skillId, project) => {
+    if (!skillId || !project || !user?.id) return false;
     const targetSkillName =
       allSkills.find((s) => Number(s.skill_id) === Number(skillId))?.name || 'Skill';
-    const normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
     setActionError('');
-    setSavingLink(true);
+    setSavingProject(true);
     try {
       await dispatch(
         addConstellationEvidence({
           studentId: user.id,
           skillId,
           actor: user,
-          title: trimmedTitle,
+          title: project.title,
           evidenceType: 'Project',
-          description: 'Reference link',
-          referenceUrl: normalizedUrl,
+          sourceId: project.source_id,
+          description: project.description || '',
+          referenceUrl: project.reference_url || '',
           requestVerification: false,
         })
       ).unwrap();
 
       window.dispatchEvent(new Event('kairos_constellation_updated'));
       addNotification({
-        title: 'Experience link added',
-        body: `"${trimmedTitle}" attached to ${targetSkillName}.`,
+        title: 'Portfolio project added',
+        body: `"${project.title}" linked to ${targetSkillName}.`,
         type: 'portfolio',
       });
       return true;
     } catch (err) {
-      setActionError(err?.message || 'Could not save experience link.');
+      setActionError(err?.message || 'Could not add portfolio project.');
       return false;
     } finally {
-      setSavingLink(false);
+      setSavingProject(false);
     }
   };
 
@@ -415,10 +414,11 @@ export default function SkillConstellationPage({ user }) {
                 key={selectedSkill.skill_id}
                 skill={selectedSkill}
                 fileUrlsById={fileUrlsById}
+                portfolioProjects={portfolioProjects}
                 uploading={uploading}
-                savingLink={savingLink}
+                savingProject={savingProject}
                 onUploadExperience={handleUploadExperience}
-                onAddLink={handleAddLink}
+                onAddPortfolioProject={handleAddPortfolioProject}
                 onRemoveEvidence={handleRemoveEvidence}
                 onDeleteSkill={handleDeleteSkill}
                 onClearError={() => setActionError('')}

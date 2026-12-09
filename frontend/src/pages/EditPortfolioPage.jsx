@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { useNotifications } from '../context/NotificationContext';
 import { compressProfileImage } from '../utils/portfolioDb';
+import { INITIAL_MASTER_SKILLS } from '../services/constellationData';
 
 export default function EditPortfolioPage() {
   const { user } = useAuth();
@@ -53,7 +54,7 @@ export default function EditPortfolioPage() {
   }));
   const addProject = () => setForm((current) => ({
     ...current,
-    projects: [...current.projects, { title: '', stack: '', description: '', repoUrl: '', liveUrl: '' }],
+    projects: [...current.projects, { title: '', primaryTech: '', stack: '', description: '', repoUrl: '', liveUrl: '' }],
   }));
   const removeProject = (index) => setForm((current) => ({
     ...current,
@@ -107,8 +108,8 @@ export default function EditPortfolioPage() {
     if (form.bio.trim() && form.bio.trim().length < 20) {
       return setError('Your bio should be at least 20 characters, or leave it blank for now.');
     }
-    if (form.projects.some((project) => !project.title.trim() || !project.stack.trim() || !project.description.trim())) {
-      return setError('Complete the title, stack, and description for every project, or remove the unfinished project.');
+    if (form.projects.some((project) => !project.title.trim() || (!(project.primaryTech || '').trim() && !project.stack.trim()) || !project.description.trim())) {
+      return setError('Complete the title, primary tech or stack, and description for every project, or remove the unfinished project.');
     }
     setSaving(true);
     try {
@@ -239,9 +240,16 @@ export default function EditPortfolioPage() {
                       placeholder="Project title"
                     />
                     <input
+                      list="kairos-primary-tech-options"
+                      value={project.primaryTech || ''}
+                      onChange={(event) => updateProject(index, 'primaryTech', event.target.value)}
+                      placeholder="Primary tech (single skill for Constellation, e.g. React)"
+                      aria-label={`Project ${index + 1} primary tech`}
+                    />
+                    <input
                       value={project.stack}
                       onChange={(event) => updateProject(index, 'stack', event.target.value)}
-                      placeholder="Tech stack"
+                      placeholder="Tech stack (e.g. React, CSS, Vite)"
                     />
                     <textarea
                       value={project.description}
@@ -273,6 +281,12 @@ export default function EditPortfolioPage() {
 
             {error && <p className="portfolio-edit-message error">{error}</p>}
             {message && <p className="portfolio-edit-message">{message}</p>}
+
+            <datalist id="kairos-primary-tech-options">
+              {INITIAL_MASTER_SKILLS.map((skill) => (
+                <option key={skill.id} value={skill.name} />
+              ))}
+            </datalist>
 
             <div>
               <button className="session-save-button" disabled={saving}>
