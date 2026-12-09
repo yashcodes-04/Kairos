@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  BriefcaseBusiness, Building2, ChevronDown, ChevronRight, Layers,
+  BriefcaseBusiness, Building2, ChevronDown, ChevronRight,
   Lock, LogOut, Moon, Settings, Sun, UserCheck, UserRound, Users,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -39,15 +39,6 @@ export default function RecruiterSidebar({
           <BriefcaseBusiness size={18} />
           <span>My listings</span>
           {locked ? <Lock size={13} style={{ opacity: 0.7 }} /> : <ChevronRight size={15} />}
-        </button>
-        <button
-          type="button"
-          className={activePage === 'recruiter-gigs' || activePage === 'gigs' ? 'active' : ''}
-          onClick={() => onChange('recruiter-gigs')}
-        >
-          <Layers size={18} />
-          <span>Micro-gigs</span>
-          <ChevronRight size={15} />
         </button>
         <button
           type="button"

@@ -31,7 +31,7 @@ export default function SkillDetailPanel({
           <Compass size={28} style={{ marginBottom: '10px', color: 'var(--green)' }} />
           <h2 style={{ margin: '0 0 6px', fontSize: '18px', color: 'var(--ink)' }}>Select a skill node</h2>
           <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.5 }}>
-            Click any skill in your constellation to inspect its category, development status, linked projects or Micro-Gigs, and connected pathways.
+            Click any skill in your constellation to inspect its category, development status, linked projects or workshops, and connected pathways.
           </p>
         </div>
       </aside>
@@ -101,7 +101,7 @@ export default function SkillDetailPanel({
         <small style={{ color: 'var(--muted)', fontSize: '11px' }}>
           {hasVerifiedEvidence
             ? 'Verified status is backed by recruiter-verified evidence.'
-            : 'Link an approved Micro-Gig or get project evidence verified by a recruiter to reach Verified.'}
+            : 'Submit project, workshop, or certificate evidence for recruiter verification to reach Verified.'}
         </small>
       </div>
 
@@ -151,7 +151,7 @@ export default function SkillDetailPanel({
 
         {skill.evidence.length === 0 ? (
           <div style={{ padding: '14px', borderRadius: '10px', background: 'var(--cream)', border: '1px dashed var(--line)', fontSize: '12px', color: 'var(--muted)' }}>
-            No evidence attached yet. Link an existing project, approved Micro-Gig, Skill Exchange workshop, or external certificate.
+            No evidence attached yet. Link an existing project, Skill Exchange workshop, accepted role, or external certificate.
           </div>
         ) : (
           <div className="evidence-list">

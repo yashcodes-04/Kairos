@@ -104,9 +104,9 @@ async function runTests() {
   });
   console.log('✓ Updated skill focus note');
 
-  // 6. Check available evidence sources (projects, workshops, jobs, micro-gigs)
+  // 6. Check available evidence sources (projects, workshops, jobs)
   const sources = await api.getAvailableEvidenceSources(1);
-  console.log(`✓ Available evidence sources: ${sources.projects.length} projects, ${sources.workshops.length} workshops, ${sources.microGigs.length} completed Micro-Gigs`);
+  console.log(`✓ Available evidence sources: ${sources.projects.length} projects, ${sources.workshops.length} workshops, ${sources.jobs.length} accepted jobs`);
   if (sources.projects.length < 2) throw new Error('Expected Rahul projects as available evidence sources');
 
   // 7. Attach manual certificate evidence (starts Self-submitted, NOT auto-verified)
@@ -167,44 +167,55 @@ async function runTests() {
   }
   console.log('✓ Recruiter verified evidence -> API Integration promoted to verified');
 
-  // 11. Test completed Micro-Gig integration vs uncompleted gig rejection
+  // 11. Reject unsupported Micro-Gig evidence type & verify Workshop evidence flow
   await expectThrows(
     () => api.addSkillEvidence({
       studentId: 1,
       skillId: 4,
       actor: studentActor,
-      title: 'Unfinished Gig',
+      title: 'Unsupported Evidence',
       evidenceType: 'Micro-Gig',
       sourceId: 'gig:1002',
     }),
-    'linking non-completed Micro-Gig as verified evidence'
+    'linking removed Micro-Gig evidence type'
   );
 
-  // Complete a Micro-Gig workflow for student 1 (gig 1002, existing proposal 2001)
-  await api.updateProposalStatus(2001, 1, 'Accepted');
-  await api.submitGigDeliverable(2001, 1, {
-    notes: 'Delivered modular React filter component',
-    links: 'https://github.com/rahul-sharma/filter-component',
-  });
-  await api.reviewGigDeliverable(2001, 1, { action: 'Approve' });
-
-  const gigEvidence = await api.addSkillEvidence({
+  const workshopSource = sources.workshops.find((w) => w.source_id === 'booking:102') || sources.workshops[sources.workshops.length - 1];
+  const workshopEvidence = await api.addSkillEvidence({
     studentId: 1,
-    skillId: 4,
+    skillId: 14,
     actor: studentActor,
-    title: 'Completed Micro-Gig: Interactive React Data Filter Component',
-    evidenceType: 'Micro-Gig',
-    sourceId: 'gig:1002',
-    description: 'Approved deliverables for Spy Tech',
+    title: workshopSource.title,
+    evidenceType: workshopSource.evidence_type,
+    sourceId: workshopSource.source_id,
+    description: workshopSource.description,
+    requestVerification: true,
   });
-  if (gigEvidence.verification_status !== 'Verified') {
-    throw new Error('Approved completed Micro-Gig should be verified');
+  if (workshopEvidence.verification_status !== 'Pending review') {
+    throw new Error('Workshop evidence with verification requested should start Pending review');
   }
-  console.log('✓ Linked recruiter-approved Completed Micro-Gig as Verified React evidence');
+  await api.reviewSkillEvidence({
+    evidenceId: workshopEvidence.id,
+    reviewer: recruiterActor,
+    decision: 'Verified',
+    note: 'Verified workshop participation.',
+  });
+  await expectThrows(
+    () => api.addSkillEvidence({
+      studentId: 1,
+      skillId: 14,
+      actor: studentActor,
+      title: workshopSource.title,
+      evidenceType: workshopSource.evidence_type,
+      sourceId: workshopSource.source_id,
+    }),
+    'duplicate activity link on the same skill'
+  );
+  console.log('✓ Linked Skill Exchange workshop as recruiter-verified Figma evidence and prevented duplicate linking');
 
   // 12. Verify transparent rule-based Pathways & Portfolio synchronization
-  const postGigConstellation = await api.getSkillConstellation(1);
-  const fullStackPathway = postGigConstellation.pathways.find((p) => p.id === 'fullstack-dev');
+  const postEvidenceConstellation = await api.getSkillConstellation(1);
+  const fullStackPathway = postEvidenceConstellation.pathways.find((p) => p.id === 'fullstack-dev');
   console.log(`✓ Full-Stack pathway progress: ${fullStackPathway.added_count}/${fullStackPathway.total_steps} added, ${fullStackPathway.verified_count} verified`);
 
   const portfolio = await api.getStudentPortfolio(1);
@@ -214,7 +225,7 @@ async function runTests() {
   console.log('✓ Verified portfolio skills stay synchronized with Skill Constellation');
 
   // 13. Test Recruiter Rejection flow on Pending review evidence
-  const pendingEventFinder = postGigConstellation.skills
+  const pendingEventFinder = postEvidenceConstellation.skills
     .find((s) => Number(s.skill_id) === 4)
     ?.evidence.find((e) => e.verification_status === 'Pending review');
   if (pendingEventFinder) {

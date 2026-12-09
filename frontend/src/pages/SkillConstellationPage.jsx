@@ -45,12 +45,10 @@ export default function SkillConstellationPage({ user }) {
     refreshConstellation();
     const handleSync = () => refreshConstellation();
     window.addEventListener('kairos_constellation_updated', handleSync);
-    window.addEventListener('kairos_gigs_updated', handleSync);
     window.addEventListener('kairos_sessions_updated', handleSync);
     window.addEventListener('storage', handleSync);
     return () => {
       window.removeEventListener('kairos_constellation_updated', handleSync);
-      window.removeEventListener('kairos_gigs_updated', handleSync);
       window.removeEventListener('kairos_sessions_updated', handleSync);
       window.removeEventListener('storage', handleSync);
     };
@@ -251,7 +249,7 @@ export default function SkillConstellationPage({ user }) {
           <span className="small-heading">CONNECTED ABILITIES & EVIDENCE</span>
           <h1>Skill Constellation</h1>
           <p>
-            Map your skills by category, connect related abilities, attach real Kairos projects or approved Micro-Gigs as evidence, and explore your next pathway step.
+            Map your skills by category, connect related abilities, attach real Kairos projects or Skill Exchange workshops as evidence, and explore your next pathway step.
           </p>
         </div>
 
@@ -360,7 +358,7 @@ export default function SkillConstellationPage({ user }) {
           <span><Compass size={26} /></span>
           <h3>Your Skill Constellation is ready</h3>
           <p>
-            Start by adding a few skills you know or are currently learning. You can link projects, workshops, and completed Micro-Gigs as evidence.
+            Start by adding a few skills you know or are currently learning. You can link projects, workshops, accepted roles, and certificates as evidence.
           </p>
           <button
             type="button"

@@ -1,5 +1,5 @@
-import React, { lazy, Suspense } from 'react';
-import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { lazy, Suspense, useLayoutEffect } from 'react';
+import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { NotificationProvider } from './context/NotificationContext';
@@ -22,10 +22,19 @@ const StudentProfilePage = lazy(() => import('./pages/StudentProfilePage'));
 const EditPortfolioPage = lazy(() => import('./pages/EditPortfolioPage'));
 const CompanyProfilePage = lazy(() => import('./pages/CompanyProfilePage'));
 const RecentlyViewedJobsPage = lazy(() => import('./pages/RecentlyViewedJobsPage'));
-const GigDetailsPage = lazy(() => import('./pages/GigDetailsPage'));
 
 function PageLoader() {
   return <main className="app-page-loader" role="status" aria-live="polite">Loading Kairos…</main>;
+}
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [pathname]);
+  return null;
 }
 
 export default function App() {
@@ -34,6 +43,7 @@ export default function App() {
       <AuthProvider>
         <NotificationProvider>
         <HashRouter>
+          <ScrollToTop />
           <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
@@ -58,7 +68,6 @@ export default function App() {
             />
             <Route path="/jobs/:jobId" element={<ProtectedRoute allowedRole="Student"><JobDetailsPage /></ProtectedRoute>} />
             <Route path="/recently-viewed" element={<ProtectedRoute allowedRole="Student"><RecentlyViewedJobsPage /></ProtectedRoute>} />
-            <Route path="/gigs/:gigId" element={<ProtectedRoute><GigDetailsPage /></ProtectedRoute>} />
             <Route path="/companies/:recruiterId" element={<ProtectedRoute allowedRole="Student"><CompanyProfilePage /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute allowedRole="Student"><StudentProfilePage ownProfile /></ProtectedRoute>} />
             <Route path="/portfolio/edit" element={<ProtectedRoute allowedRole="Student"><EditPortfolioPage /></ProtectedRoute>} />

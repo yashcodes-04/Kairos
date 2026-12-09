@@ -12,13 +12,11 @@ import {
   FileText,
   History,
   Info,
-  Layers,
   LogOut,
   Menu,
   Moon,
   Presentation,
   Settings,
-  Sparkles,
   Sun,
   UserRound,
   X
@@ -48,9 +46,6 @@ export default function Navbar({ workspaceLabel, activePage, onNavChange }) {
   const pageLabels = {
     jobs: 'Job opportunities',
     'recently-viewed': 'Recently viewed jobs',
-    gigs: 'Micro-gigs marketplace',
-    'my-gigs': 'My micro-gigs',
-    'recruiter-gigs': 'My micro-gigs',
     constellation: 'Skill Constellation',
     skills: 'Skill Exchange',
     applications: 'My applications',
@@ -104,8 +99,6 @@ export default function Navbar({ workspaceLabel, activePage, onNavChange }) {
 
   const navItems = [
     { key: 'jobs', label: 'Job opportunities', desc: 'Explore open student positions', icon: BriefcaseBusiness },
-    { key: 'gigs', label: 'Micro-gigs', desc: 'Browse & take paid short-term tasks', icon: Sparkles },
-    { key: 'my-gigs', label: 'My gig work', desc: 'Track proposals, deliverables & earnings', icon: Layers },
     { key: 'recently-viewed', label: 'Recently viewed', desc: 'Revisit the last 5 jobs you opened', icon: History },
     { key: 'applications', label: 'My applications', desc: 'Track your submitted applications', icon: FileText },
     { key: 'constellation', label: 'Skill constellation', desc: 'Map connected skills & verified evidence', icon: Compass },
