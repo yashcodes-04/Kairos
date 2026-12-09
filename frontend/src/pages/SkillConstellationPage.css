@@ -811,3 +811,335 @@
     height: 400px;
   }
 }
+
+/* ========================================================
+   Minimized Skill Constellation Shell (Kairos Cream Card)
+   ======================================================== */
+.constellation-minimal-page {
+  padding: 28px 24px 64px;
+}
+
+.constellation-minimal-shell {
+  background: #f7f6f0;
+  border: 1px solid #dce3dc;
+  border-radius: 18px;
+  padding: 26px 28px;
+  box-shadow: 0 10px 28px rgba(16, 59, 50, 0.05);
+}
+
+.constellation-minimal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.constellation-minimal-title h1 {
+  margin: 6px 0 6px;
+  font-size: clamp(26px, 2.6vw, 34px);
+  line-height: 1.05;
+  letter-spacing: -1px;
+  color: #143a32;
+}
+
+.constellation-minimal-title p {
+  margin: 0;
+  max-width: 580px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #647a71;
+}
+
+.constellation-minimal-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.constellation-error-banner {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  background: #fdf2f2;
+  color: #b43c36;
+  border: 1px solid #f5d0cf;
+  border-radius: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.constellation-loading-state {
+  padding: 64px 20px;
+  text-align: center;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid #dce3dc;
+  border-radius: 15px;
+}
+
+.constellation-graph-only {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Inline + Skill Form */
+.constellation-inline-add-form {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.8fr) minmax(140px, 0.9fr) minmax(130px, 0.8fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  background: #fff;
+  border: 1px solid #dce3dc;
+  border-radius: 14px;
+}
+
+.constellation-inline-add-form input,
+.constellation-inline-add-form select {
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid #dce3dc;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+}
+
+.constellation-inline-add-form input:focus,
+.constellation-inline-add-form select:focus {
+  border-color: var(--green);
+  background: #fff;
+}
+
+/* Selected Skill & Uploaded Experience Cards */
+.constellation-experience-card {
+  background: #fff;
+  border: 1px solid #dce3dc;
+  border-radius: 15px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.constellation-experience-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.constellation-experience-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.constellation-experience-top h2 {
+  margin: 5px 0 3px;
+  font-size: 21px;
+  color: #143a32;
+}
+
+.constellation-experience-top small {
+  font-size: 12px;
+  color: #647a71;
+}
+
+.constellation-experience-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.constellation-delete-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.constellation-btn.danger-solid {
+  background: var(--error);
+  border: 1px solid var(--error);
+  color: #fff;
+}
+
+.constellation-btn.danger-solid:hover {
+  filter: brightness(0.95);
+}
+
+.constellation-experiences-subbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.constellation-experiences-subbar strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: #143a32;
+}
+
+.constellation-experiences-subbar small {
+  font-size: 11.5px;
+  color: #647a71;
+}
+
+.constellation-empty-exp {
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px dashed #c8d5ce;
+  background: #f7f6f0;
+  color: #647a71;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.constellation-exp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.constellation-exp-item {
+  border: 1px solid #dce3dc;
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: #f7f6f0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.constellation-exp-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.constellation-exp-title strong {
+  font-size: 13px;
+  color: #143a32;
+  word-break: break-word;
+}
+
+.constellation-exp-desc,
+.constellation-exp-note {
+  margin: 0;
+  font-size: 12px;
+  color: #647a71;
+  line-height: 1.45;
+}
+
+.constellation-exp-footer {
+  margin-top: auto;
+  padding-top: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.constellation-exp-footer small {
+  font-size: 11px;
+  color: #7c9289;
+}
+
+.constellation-exp-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.constellation-exp-actions .constellation-btn {
+  padding: 5px 9px;
+  font-size: 11px;
+}
+
+.dark-theme .constellation-minimal-shell {
+  background: #161b22;
+  border-color: #2d333b;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+}
+
+.dark-theme .constellation-minimal-title h1,
+.dark-theme .constellation-experience-top h2,
+.dark-theme .constellation-experiences-subbar strong,
+.dark-theme .constellation-exp-title strong {
+  color: #e6edf3;
+}
+
+.dark-theme .constellation-minimal-title p,
+.dark-theme .constellation-experience-top small,
+.dark-theme .constellation-experiences-subbar small,
+.dark-theme .constellation-exp-desc,
+.dark-theme .constellation-exp-footer small,
+.dark-theme .constellation-empty-exp {
+  color: #a8b0bb;
+}
+
+.dark-theme .constellation-inline-add-form,
+.dark-theme .constellation-experience-card {
+  background: #0e1117;
+  border-color: #2d333b;
+}
+
+.dark-theme .constellation-inline-add-form input,
+.dark-theme .constellation-inline-add-form select,
+.dark-theme .constellation-exp-item,
+.dark-theme .constellation-empty-exp {
+  background: #161b22;
+  border-color: #2d333b;
+  color: #e6edf3;
+}
+
+@media (max-width: 860px) {
+  .constellation-inline-add-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .constellation-minimal-page {
+    padding: 16px 12px 56px;
+  }
+
+  .constellation-minimal-shell {
+    padding: 18px 16px;
+    border-radius: 15px;
+  }
+
+  .constellation-minimal-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .constellation-minimal-actions .constellation-btn {
+    flex: 1;
+  }
+
+  .constellation-exp-grid {
+    grid-template-columns: 1fr;
+  }
+}
