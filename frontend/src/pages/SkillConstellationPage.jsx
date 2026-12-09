@@ -1,31 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import {
-  CheckCircle2,
-  Compass,
-  Download,
-  ExternalLink,
-  Eye,
-  FileText,
-  Plus,
-  RefreshCw,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-  Upload,
-  X,
-} from 'lucide-react';
+import { Plus, RefreshCw, X } from 'lucide-react';
 import {
   addConstellationEvidence,
   addConstellationSkill,
   loadSkillConstellation,
   removeConstellationEvidence,
   removeConstellationSkill,
-  requestConstellationVerification,
-  updateConstellationSkill,
 } from '../store/constellationSlice';
 import { useNotifications } from '../context/NotificationContext';
 import ConstellationGraph from '../components/constellation/ConstellationGraph';
+import SkillCard from '../components/constellation/SkillCard';
 import { deleteExperienceFiles, getExperienceFile, saveExperienceFile } from '../utils/experienceFileDb';
 import './SkillConstellationPage.css';
 
@@ -37,37 +22,6 @@ const DEFAULT_CATEGORIES = [
   { id: 'Data & Analytics', label: 'Data & Analytics' },
 ];
 
-const CATEGORY_HINTS = [
-  { category: 'Design', pattern: /(figma|design|ui|ux|wireframe|prototype|poster|canva)/i },
-  { category: 'Data & Analytics', pattern: /(data|sql|analytics|pandas|numpy|tableau|excel|ml|ai|python)/i },
-  { category: 'Communication', pattern: /(write|writing|doc|article|blog|speech|pitch|presentation|deck)/i },
-  { category: 'Collaboration', pattern: /(team|lead|leader|mentor|club|volunteer|workshop|manage)/i },
-];
-
-function inferCategoryFromFilename(fileName) {
-  const match = CATEGORY_HINTS.find((entry) => entry.pattern.test(fileName));
-  return match ? match.category : 'Development';
-}
-
-function buildNodeTitle(fileName, existingSkills) {
-  const withoutExt = fileName.replace(/\.[^/.]+$/, '');
-  const cleaned = withoutExt.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const baseTitle = (cleaned || fileName).slice(0, 36).trim();
-
-  const existingNames = new Set(
-    (existingSkills || []).map((skill) => String(skill.name || '').trim().toLowerCase())
-  );
-  if (!existingNames.has(baseTitle.toLowerCase())) {
-    return baseTitle;
-  }
-
-  let suffix = 2;
-  while (existingNames.has(`${baseTitle} (${suffix})`.toLowerCase())) {
-    suffix += 1;
-  }
-  return `${baseTitle} (${suffix})`;
-}
-
 function formatFileSize(bytes) {
   const num = Number(bytes) || 0;
   if (num < 1024) return `${Math.max(1, num)} B`;
@@ -77,7 +31,7 @@ function formatFileSize(bytes) {
 
 /**
  * Minimized Skill Constellation view preserving node/edge graph interactions,
- * inline skill creation (+), experience file uploads & cards, verification status flow, and skill deletion.
+ * inline skill creation (+), per-skill experience uploads & links, and skill deletion.
  */
 export default function SkillConstellationPage({ user }) {
   const dispatch = useDispatch();
@@ -94,12 +48,11 @@ export default function SkillConstellationPage({ user }) {
   const [addingSkill, setAddingSkill] = useState(false);
 
   const [uploading, setUploading] = useState(false);
-  const [confirmDeleteSkill, setConfirmDeleteSkill] = useState(false);
+  const [savingLink, setSavingLink] = useState(false);
   const [actionError, setActionError] = useState('');
   const [fileUrlsById, setFileUrlsById] = useState({});
   const [fileRevision, setFileRevision] = useState(0);
 
-  const fileInputRef = useRef(null);
   const newSkillInputRef = useRef(null);
 
   const userId = user?.id;
@@ -182,7 +135,6 @@ export default function SkillConstellationPage({ user }) {
 
   const handleSelectSkill = (skillId) => {
     setSelectedSkillId(skillId);
-    setConfirmDeleteSkill(false);
     setActionError('');
   };
 
@@ -209,7 +161,6 @@ export default function SkillConstellationPage({ user }) {
       ).unwrap();
 
       setSelectedSkillId(created.skill_id);
-      setConfirmDeleteSkill(false);
       setNewSkillName('');
       setShowAddForm(false);
       window.dispatchEvent(new Event('kairos_constellation_updated'));
@@ -225,46 +176,21 @@ export default function SkillConstellationPage({ user }) {
     }
   };
 
-  const handleExperienceClick = () => {
-    if (uploading) return;
-    fileInputRef.current?.click();
-  };
+  const handleUploadExperience = async (skillId, file) => {
+    if (!file || !skillId || !user?.id) return;
 
-  const handleExperienceFileChange = async (event) => {
-    const file = event.target.files?.[0];
-    if (!file || !user?.id) return;
-
+    const targetSkillName =
+      allSkills.find((s) => Number(s.skill_id) === Number(skillId))?.name || 'Skill';
     setActionError('');
     setUploading(true);
     try {
       // Simulate upload latency until a backend file storage endpoint is connected.
       await new Promise((resolve) => setTimeout(resolve, 650));
 
-      let targetSkillId = selectedSkill?.skill_id || null;
-      let targetSkillName = selectedSkill?.name || '';
-
-      if (!targetSkillId) {
-        const nodeTitle = buildNodeTitle(file.name, allSkills);
-        const category = inferCategoryFromFilename(file.name);
-        const createdSkill = await dispatch(
-          addConstellationSkill({
-            studentId: user.id,
-            actor: user,
-            customName: nodeTitle,
-            category,
-            status: 'developing',
-            selfNote: `Experience uploaded from ${file.name}`,
-          })
-        ).unwrap();
-        targetSkillId = createdSkill.skill_id;
-        targetSkillName = createdSkill.name;
-        setSelectedSkillId(targetSkillId);
-      }
-
       const createdEvidence = await dispatch(
         addConstellationEvidence({
           studentId: user.id,
-          skillId: targetSkillId,
+          skillId,
           actor: user,
           title: file.name,
           evidenceType: 'Certificate',
@@ -278,7 +204,7 @@ export default function SkillConstellationPage({ user }) {
       window.dispatchEvent(new Event('kairos_constellation_updated'));
       addNotification({
         title: 'Experience uploaded',
-        body: `"${file.name}" saved under ${targetSkillName}. You can inspect it or request verification anytime.`,
+        body: `"${file.name}" saved under ${targetSkillName}.`,
         type: 'portfolio',
       });
     } catch (err) {
@@ -291,47 +217,50 @@ export default function SkillConstellationPage({ user }) {
       });
     } finally {
       setUploading(false);
-      event.target.value = '';
     }
   };
 
-  const handleUpdateStatus = async (nextStatus) => {
-    if (!selectedSkill || !user?.id) return;
-    setActionError('');
-    try {
-      await dispatch(
-        updateConstellationSkill({
-          studentId: user.id,
-          skillId: selectedSkill.skill_id,
-          actor: user,
-          status: nextStatus,
-        })
-      ).unwrap();
-      window.dispatchEvent(new Event('kairos_constellation_updated'));
-    } catch (err) {
-      setActionError(err?.message || 'Could not update skill status.');
-    }
-  };
+  const handleAddLink = async (skillId, { title, url }) => {
+    if (!skillId || !user?.id) return false;
 
-  const handleRequestVerification = async (evidenceId) => {
-    if (!user?.id) return;
+    const trimmedTitle = title.trim();
+    const rawUrl = url.trim();
+    if (!trimmedTitle || !rawUrl) {
+      setActionError('Please enter both a link title and URL.');
+      return false;
+    }
+
+    const targetSkillName =
+      allSkills.find((s) => Number(s.skill_id) === Number(skillId))?.name || 'Skill';
+    const normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
     setActionError('');
+    setSavingLink(true);
     try {
       await dispatch(
-        requestConstellationVerification({
-          evidenceId,
+        addConstellationEvidence({
           studentId: user.id,
+          skillId,
           actor: user,
+          title: trimmedTitle,
+          evidenceType: 'Project',
+          description: 'Reference link',
+          referenceUrl: normalizedUrl,
+          requestVerification: false,
         })
       ).unwrap();
+
       window.dispatchEvent(new Event('kairos_constellation_updated'));
       addNotification({
-        title: 'Verification requested',
-        body: 'Status changed to Pending review for recruiters inspecting your portfolio.',
+        title: 'Experience link added',
+        body: `"${trimmedTitle}" attached to ${targetSkillName}.`,
         type: 'portfolio',
       });
+      return true;
     } catch (err) {
-      setActionError(err?.message || 'Could not request verification.');
+      setActionError(err?.message || 'Could not save experience link.');
+      return false;
+    } finally {
+      setSavingLink(false);
     }
   };
 
@@ -358,12 +287,9 @@ export default function SkillConstellationPage({ user }) {
     }
   };
 
-  const handleDeleteSkill = async () => {
-    if (!selectedSkill || !user?.id) return;
+  const handleDeleteSkill = async (removedSkillId, removedSkillName, evidenceIds) => {
+    if (!removedSkillId || !user?.id) return;
     setActionError('');
-    const removedSkillId = selectedSkill.skill_id;
-    const removedSkillName = selectedSkill.name;
-    const evidenceIds = (selectedSkill.evidence || []).map((ev) => ev.id);
 
     try {
       await dispatch(
@@ -374,7 +300,6 @@ export default function SkillConstellationPage({ user }) {
         })
       ).unwrap();
       await deleteExperienceFiles(evidenceIds).catch(() => {});
-      setConfirmDeleteSkill(false);
       setSelectedSkillId(null);
       window.dispatchEvent(new Event('kairos_constellation_updated'));
       addNotification({
@@ -389,9 +314,6 @@ export default function SkillConstellationPage({ user }) {
 
   const loading = status === 'loading' && !constellation;
   const activeError = actionError || error;
-  const hasVerifiedEvidence = Boolean(
-    selectedSkill?.evidence?.some((ev) => ev.verification_status === 'Verified')
-  );
 
   return (
     <main className="student-workspace-content constellation-page constellation-minimal-page">
@@ -400,7 +322,7 @@ export default function SkillConstellationPage({ user }) {
           <p className="small-heading">SKILL CONSTELLATION</p>
           <h1>Your skill graph</h1>
           <p>
-            Use + to write a new skill, click any node to upload experiences and track verification, or delete skills anytime.
+            Use + to write a new skill, click any node to upload experiences or add links, or delete skills anytime.
           </p>
         </div>
 
@@ -416,23 +338,6 @@ export default function SkillConstellationPage({ user }) {
           >
             {showAddForm ? <X size={15} /> : <Plus size={15} />}
             {showAddForm ? 'Close' : 'Add Skill'}
-          </button>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".pdf, .png, .jpg, .jpeg, .txt"
-            onChange={handleExperienceFileChange}
-            style={{ display: 'none' }}
-            aria-hidden="true"
-          />
-          <button
-            type="button"
-            className="constellation-btn hero-gold"
-            onClick={handleExperienceClick}
-            disabled={uploading}
-          >
-            <Upload size={15} /> {uploading ? 'Uploading...' : 'Add Experience'}
           </button>
         </div>
       </section>
@@ -506,196 +411,21 @@ export default function SkillConstellationPage({ user }) {
             />
 
             {selectedSkill ? (
-              <section
-                className="constellation-experience-card"
-                aria-label={`Selected skill ${selectedSkill.name}`}
-              >
-                <div className="constellation-experience-top">
-                  <div>
-                    <div className="constellation-experience-meta">
-                      <span className="constellation-node-cat">{selectedSkill.category}</span>
-                      <span className={`skill-status-pill ${selectedSkill.status}`}>
-                        {selectedSkill.status === 'verified' ? (
-                          <CheckCircle2 size={12} />
-                        ) : selectedSkill.status === 'developing' ? (
-                          <Sparkles size={12} />
-                        ) : (
-                          <Compass size={12} />
-                        )}
-                        {selectedSkill.status}
-                      </span>
-                    </div>
-                    <h2>{selectedSkill.name}</h2>
-                    <small>
-                      {hasVerifiedEvidence
-                        ? 'Verified status is backed by recruiter-verified evidence.'
-                        : 'Upload an experience and click Request Verification to send it for recruiter review.'}
-                    </small>
-                  </div>
-
-                  <div className="constellation-experience-controls">
-                    <div className="skill-status-toggle-row" role="group" aria-label="Skill status">
-                      <button
-                        type="button"
-                        className={`skill-status-btn ${selectedSkill.status === 'discovered' ? 'active' : ''}`}
-                        disabled={hasVerifiedEvidence}
-                        onClick={() => handleUpdateStatus('discovered')}
-                      >
-                        Discovered
-                      </button>
-                      <button
-                        type="button"
-                        className={`skill-status-btn ${selectedSkill.status === 'developing' ? 'active' : ''}`}
-                        disabled={hasVerifiedEvidence}
-                        onClick={() => handleUpdateStatus('developing')}
-                      >
-                        Developing
-                      </button>
-                      <button
-                        type="button"
-                        className={`skill-status-btn ${selectedSkill.status === 'verified' ? 'active' : ''}`}
-                        disabled
-                        title="Earned automatically once a recruiter verifies at least one uploaded experience"
-                      >
-                        Verified {hasVerifiedEvidence ? '✓' : '(needs verified)'}
-                      </button>
-                    </div>
-
-                    {!confirmDeleteSkill ? (
-                      <button
-                        type="button"
-                        className="constellation-btn danger"
-                        onClick={() => setConfirmDeleteSkill(true)}
-                      >
-                        <Trash2 size={13} /> Delete Skill
-                      </button>
-                    ) : (
-                      <div className="constellation-delete-confirm">
-                        <button
-                          type="button"
-                          className="constellation-btn danger-solid"
-                          onClick={handleDeleteSkill}
-                        >
-                          <Trash2 size={13} /> Confirm Delete
-                        </button>
-                        <button
-                          type="button"
-                          className="constellation-btn secondary"
-                          onClick={() => setConfirmDeleteSkill(false)}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="constellation-experiences-subbar">
-                  <strong>
-                    <FileText size={14} /> Uploaded Experiences for {selectedSkill.name} ({selectedSkill.evidence.length})
-                  </strong>
-                  <small>Accepts PDF, PNG, JPG, or TXT files via Add Experience</small>
-                </div>
-
-                {selectedSkill.evidence.length === 0 ? (
-                  <div className="constellation-empty-exp">
-                    No experiences uploaded in <strong>{selectedSkill.name}</strong> yet. Click{' '}
-                    <strong>Add Experience</strong> above to upload a PDF, image, or text file into this skill.
-                  </div>
-                ) : (
-                  <div className="constellation-exp-grid">
-                    {selectedSkill.evidence.map((ev) => {
-                      const badgeClass = ev.verification_status.toLowerCase().replace(' ', '-');
-                      const uploadedFile = fileUrlsById[ev.id];
-
-                      return (
-                        <article key={ev.id} className="constellation-exp-item">
-                          <div className="evidence-item-top">
-                            <div className="constellation-exp-title">
-                              <span className="evidence-type-badge">{ev.evidence_type}</span>
-                              <strong>{ev.title}</strong>
-                            </div>
-                            <span className={`verification-badge ${badgeClass}`}>
-                              {ev.verification_status}
-                            </span>
-                          </div>
-
-                          {ev.description && <p className="constellation-exp-desc">{ev.description}</p>}
-
-                          {ev.reviewer_note && (
-                            <p
-                              className="constellation-exp-note"
-                              style={{ color: ev.verification_status === 'Rejected' ? 'var(--error)' : 'var(--green)' }}
-                            >
-                              <strong>Reviewer ({ev.reviewer_name}):</strong> {ev.reviewer_note}
-                            </p>
-                          )}
-
-                          <div className="constellation-exp-footer">
-                            <small>
-                              Added {new Date(ev.submitted_at).toLocaleDateString()}
-                            </small>
-                            <div className="constellation-exp-actions">
-                              {uploadedFile && (
-                                <>
-                                  <a
-                                    href={uploadedFile.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="constellation-btn secondary"
-                                  >
-                                    <Eye size={12} /> View file
-                                  </a>
-                                  <a
-                                    href={uploadedFile.url}
-                                    download={uploadedFile.name}
-                                    className="constellation-btn secondary"
-                                  >
-                                    <Download size={12} /> Download
-                                  </a>
-                                </>
-                              )}
-
-                              {!uploadedFile && ev.reference_url && (
-                                <a
-                                  href={ev.reference_url.startsWith('http') ? ev.reference_url : `https://${ev.reference_url}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="constellation-btn secondary"
-                                >
-                                  <ExternalLink size={12} /> View reference
-                                </a>
-                              )}
-
-                              {(ev.verification_status === 'Self-submitted' || ev.verification_status === 'Rejected') && (
-                                <button
-                                  type="button"
-                                  className="constellation-btn secondary"
-                                  onClick={() => handleRequestVerification(ev.id)}
-                                >
-                                  <ShieldCheck size={12} /> Request Verification
-                                </button>
-                              )}
-
-                              <button
-                                type="button"
-                                className="constellation-btn danger"
-                                onClick={() => handleRemoveEvidence(ev.id)}
-                                aria-label={`Remove ${ev.title}`}
-                              >
-                                <Trash2 size={11} /> Remove
-                              </button>
-                            </div>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
+              <SkillCard
+                key={selectedSkill.skill_id}
+                skill={selectedSkill}
+                fileUrlsById={fileUrlsById}
+                uploading={uploading}
+                savingLink={savingLink}
+                onUploadExperience={handleUploadExperience}
+                onAddLink={handleAddLink}
+                onRemoveEvidence={handleRemoveEvidence}
+                onDeleteSkill={handleDeleteSkill}
+                onClearError={() => setActionError('')}
+              />
             ) : (
               <div className="constellation-empty-exp">
-                No skills in your constellation yet. Click <strong>+ Add Skill</strong> to write one, or upload an experience file above.
+                No skills in your constellation yet. Click <strong>+ Add Skill</strong> above to write one and start uploading experiences.
               </div>
             )}
           </div>

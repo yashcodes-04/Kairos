@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Compass, Maximize2, Sparkles, ZoomIn, ZoomOut } from 'lucide-react';
+import { Compass, Maximize2, Sparkles, ZoomIn, ZoomOut } from 'lucide-react';
 
 const CLUSTER_ZONES = [
   { id: 'Development', label: 'Development', left: 32, top: 45, width: 515, height: 410 },
@@ -119,9 +119,6 @@ export default function ConstellationGraph({
           <span className="legend-item">
             <i className="legend-dot developing" /> Developing
           </span>
-          <span className="legend-item">
-            <i className="legend-dot verified" /> Verified
-          </span>
         </div>
 
         <div className="constellation-zoom-controls">
@@ -227,21 +224,21 @@ export default function ConstellationGraph({
             const isRelated = Boolean(selectedSkillId) && connectedToSelected.has(Number(skill.skill_id)) && !isSelected;
             const matchesFilter = visibleSkillIds.has(Number(skill.skill_id));
             const isDimmed = !matchesFilter || (Boolean(selectedSkillId) && !connectedToSelected.has(Number(skill.skill_id)));
+            const displayStatus = skill.status === 'developing' || skill.status === 'verified' ? 'developing' : 'discovered';
+            const experienceCount = skill.evidence?.length || 0;
 
             return (
               <button
                 key={skill.skill_id}
                 type="button"
-                className={`constellation-node status-${skill.status} ${isSelected ? 'selected' : ''} ${isRelated ? 'related-highlight' : ''} ${isDimmed ? 'dimmed' : ''}`}
+                className={`constellation-node status-${displayStatus} ${isSelected ? 'selected' : ''} ${isRelated ? 'related-highlight' : ''} ${isDimmed ? 'dimmed' : ''}`}
                 style={{ left: skill.x, top: skill.y }}
                 onClick={() => onSelectSkill(skill.skill_id)}
                 aria-pressed={isSelected}
               >
                 <div className="constellation-node-top">
                   <span className="constellation-node-cat">{skill.category}</span>
-                  {skill.status === 'verified' ? (
-                    <CheckCircle2 size={13} color="var(--green)" />
-                  ) : skill.status === 'developing' ? (
+                  {displayStatus === 'developing' ? (
                     <Sparkles size={12} color="var(--accent-gold-text)" />
                   ) : (
                     <Compass size={12} color="var(--muted)" />
@@ -249,8 +246,9 @@ export default function ConstellationGraph({
                 </div>
                 <span className="constellation-node-title">{skill.name}</span>
                 <span className="constellation-node-meta">
-                  <span>{skill.evidence.length} evidence</span>
-                  {skill.verified_count > 0 && <span>· {skill.verified_count} verified</span>}
+                  <span>
+                    {experienceCount} {experienceCount === 1 ? 'experience' : 'experiences'}
+                  </span>
                 </span>
               </button>
             );
