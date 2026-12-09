@@ -38,6 +38,19 @@ test('supports + new skill, Add Experience upload into that skill card, Pending/
   const reactMatches = await screen.findAllByRole('button', { name: /React/i });
   expect(reactMatches.some((el) => el.classList.contains('constellation-node'))).toBe(true);
 
+  // Confirm unified dark-green Hero Banner and graph container structure below it
+  const heroBanner = container.querySelector('.constellation-hero-banner');
+  const minimalShell = container.querySelector('.constellation-minimal-shell');
+  expect(heroBanner).toBeTruthy();
+  expect(minimalShell).toBeTruthy();
+  expect(heroBanner.textContent).toContain('SKILL CONSTELLATION');
+  expect(heroBanner.textContent).toContain('Your skill graph');
+  expect(heroBanner.textContent).toContain('Use + to write a new skill');
+  expect(heroBanner.contains(screen.getByRole('button', { name: /Add Skill/i }))).toBe(true);
+  expect(heroBanner.contains(screen.getByRole('button', { name: /^Add Experience$/i }))).toBe(true);
+  expect(minimalShell.contains(container.querySelector('.constellation-graph-card'))).toBe(true);
+  expect(heroBanner.nextElementSibling).toBe(minimalShell);
+
   // Confirm clutter UI is absent
   expect(screen.queryByText(/Explore Next/i)).toBeNull();
   expect(screen.queryByText(/Development History/i)).toBeNull();

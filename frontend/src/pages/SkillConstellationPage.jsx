@@ -395,49 +395,49 @@ export default function SkillConstellationPage({ user }) {
 
   return (
     <main className="student-workspace-content constellation-page constellation-minimal-page">
+      <section className="constellation-hero-banner" aria-label="Skill Constellation overview">
+        <div className="constellation-hero-copy">
+          <p className="small-heading">SKILL CONSTELLATION</p>
+          <h1>Your skill graph</h1>
+          <p>
+            Use + to write a new skill, click any node to upload experiences and track verification, or delete skills anytime.
+          </p>
+        </div>
+
+        <div className="constellation-hero-actions">
+          <button
+            type="button"
+            className={`constellation-btn ${showAddForm ? 'hero-active' : 'hero-light'}`}
+            onClick={() => {
+              setShowAddForm((open) => !open);
+              setActionError('');
+            }}
+            aria-expanded={showAddForm}
+          >
+            {showAddForm ? <X size={15} /> : <Plus size={15} />}
+            {showAddForm ? 'Close' : 'Add Skill'}
+          </button>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf, .png, .jpg, .jpeg, .txt"
+            onChange={handleExperienceFileChange}
+            style={{ display: 'none' }}
+            aria-hidden="true"
+          />
+          <button
+            type="button"
+            className="constellation-btn hero-gold"
+            onClick={handleExperienceClick}
+            disabled={uploading}
+          >
+            <Upload size={15} /> {uploading ? 'Uploading...' : 'Add Experience'}
+          </button>
+        </div>
+      </section>
+
       <section className="constellation-minimal-shell" aria-label="Skill Constellation">
-        <header className="constellation-minimal-header">
-          <div className="constellation-minimal-title">
-            <span className="small-heading">SKILL CONSTELLATION</span>
-            <h1>Your skill graph</h1>
-            <p>
-              Use + to write a new skill, click any node to upload experiences and track verification, or delete skills anytime.
-            </p>
-          </div>
-
-          <div className="constellation-minimal-actions">
-            <button
-              type="button"
-              className={`constellation-btn ${showAddForm ? 'primary' : 'secondary'}`}
-              onClick={() => {
-                setShowAddForm((open) => !open);
-                setActionError('');
-              }}
-              aria-expanded={showAddForm}
-            >
-              {showAddForm ? <X size={15} /> : <Plus size={15} />}
-              {showAddForm ? 'Close' : 'Add Skill'}
-            </button>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".pdf, .png, .jpg, .jpeg, .txt"
-              onChange={handleExperienceFileChange}
-              style={{ display: 'none' }}
-              aria-hidden="true"
-            />
-            <button
-              type="button"
-              className="constellation-btn primary"
-              onClick={handleExperienceClick}
-              disabled={uploading}
-            >
-              <Upload size={15} /> {uploading ? 'Uploading...' : 'Add Experience'}
-            </button>
-          </div>
-        </header>
-
         {showAddForm && (
           <form className="constellation-inline-add-form" onSubmit={handleAddSkillSubmit}>
             <input
