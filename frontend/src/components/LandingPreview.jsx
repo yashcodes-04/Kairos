@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, BriefcaseBusiness, Check, Compass, LayoutDashboard, Search, UsersRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 const SEARCH_TEXT = 'Frontend developer';
 const NAV_ITEMS = [
@@ -29,6 +30,8 @@ function offsetWithin(el, container) {
 // The hero's product preview, which plays a looping walkthrough once `play` is true:
 // search for a role, apply to it, then book a skill session.
 export default function LandingPreview({ play }) {
+  const { isAuthenticated, user } = useAuth();
+  const targetPath = isAuthenticated ? (user?.role === 'Recruiter' ? '/recruiter' : '/student') : '/register';
   const containerRef = useRef(null);
   const searchRef = useRef(null);
   const jobActionRef = useRef(null);
@@ -129,12 +132,13 @@ export default function LandingPreview({ play }) {
         <section>
           <p>YOUR NEXT MOVE STARTS HERE</p>
           <h2>Explore what moves you forward.</h2>
-          <Link to="/register" className={`preview-search${typing ? ' is-typing' : ''}`} ref={searchRef}>
+          <Link to={targetPath} className={`preview-search${typing ? ' is-typing' : ''}`} ref={searchRef}>
             <Search size={14} />
             {typing ? <span className="preview-typed">{demo.typed}<i /></span> : 'Start exploring roles and skills'}
           </Link>
           <div className="preview-mini-cards">
             <PreviewCard
+              to={targetPath}
               icon={<BriefcaseBusiness size={11} />}
               type="JOB"
               title="Frontend Developer"
@@ -147,6 +151,7 @@ export default function LandingPreview({ play }) {
               actionRef={jobActionRef}
             />
             <PreviewCard
+              to={targetPath}
               icon={<UsersRound size={11} />}
               type="SESSION"
               title="React hooks, practical"
@@ -179,10 +184,10 @@ export default function LandingPreview({ play }) {
   );
 }
 
-function PreviewCard({ icon, type, title, detail, action, doneAction, done, active, dimmed, actionRef }) {
+function PreviewCard({ to = '/register', icon, type, title, detail, action, doneAction, done, active, dimmed, actionRef }) {
   const className = ['preview-card-link', active && 'is-active', dimmed && 'is-dimmed', done && 'is-done'].filter(Boolean).join(' ');
   return (
-    <Link to="/register" className={className}>
+    <Link to={to} className={className}>
       <article>
         <small>{icon} {type}</small>
         <strong>{title}</strong>

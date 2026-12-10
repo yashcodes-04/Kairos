@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, BriefcaseBusiness, GraduationCap } from 'lucide-r
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useAuth } from '../context/AuthContext';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -50,6 +51,8 @@ export default function StickyFeatureReel({ introDone = true }) {
   const progressRef = useRef(null);
   const lastActiveRef = useRef(0);
   const [activeIndex, setActiveIndex] = useState(0);
+  const { isAuthenticated, user } = useAuth();
+  const targetPath = isAuthenticated ? (user?.role === 'Recruiter' ? '/recruiter' : '/student') : '/register';
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -255,11 +258,11 @@ export default function StickyFeatureReel({ introDone = true }) {
                   <h3 className="sticky-reel-text-item">{item.title}</h3>
                   <span className="sticky-reel-desc sticky-reel-text-item">{item.text}</span>
                   <Link
-                    to="/register"
+                    to={targetPath}
                     className="sticky-reel-text-item sticky-reel-card-cta"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    {item.cta} <ArrowRight size={15} />
+                    {isAuthenticated ? 'Open workspace' : item.cta} <ArrowRight size={15} />
                   </Link>
                 </article>
               );
