@@ -36,7 +36,7 @@ export default function RecruitedWorkersSection({
         </div>
       </section>
 
-      <section className="jobs-panel recruiter-standalone-card" style={{ padding: '24px' }}>
+      <section className="jobs-panel recruiter-standalone-card">
         {loading ? (
           <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--muted)' }}>
             <RefreshCw size={22} className="spin-icon" style={{ marginBottom: '10px' }} />

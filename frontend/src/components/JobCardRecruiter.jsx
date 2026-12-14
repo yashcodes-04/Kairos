@@ -32,7 +32,7 @@ export default function JobCardRecruiter({
         <span className={`status ${job.status?.toLowerCase()}`}>
           {job.status}
         </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div className="job-card-actions-group">
           <button
             type="button"
             className="job-action"

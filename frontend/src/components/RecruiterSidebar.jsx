@@ -22,6 +22,14 @@ export default function RecruiterSidebar({
   const signOut = () => { logout(); navigate('/login'); };
 
   const locked = !aboutSubmitted;
+  const pageLabels = {
+    listings: 'My listings',
+    applicants: 'Applicants',
+    workers: 'Recruited workers',
+    about: 'About us',
+  };
+  const returnPath = activePage && activePage !== 'listings' ? `/recruiter?tab=${activePage}` : '/recruiter';
+  const navState = { from: returnPath, fromName: pageLabels[activePage] || 'Recruiter workspace', activePage };
 
   return (
     <aside className="recruiter-sidebar" aria-label="Recruiter workspace navigation">
@@ -78,7 +86,7 @@ export default function RecruiterSidebar({
           <Building2 size={18} />
           <span>About us</span>
           {locked && (
-            <span style={{ marginLeft: 'auto', marginRight: '6px', fontSize: '10px', background: 'var(--accent-gold)', color: '#163d36', padding: '1px 7px', borderRadius: '10px', fontWeight: 800 }}>
+            <span className="recruiter-sidebar-required">
               Required
             </span>
           )}
@@ -100,7 +108,7 @@ export default function RecruiterSidebar({
         </button>
         {settingsOpen && (
           <div className="sidebar-settings-menu">
-            <button type="button" onClick={() => navigate('/settings')}>
+            <button type="button" onClick={() => navigate('/settings', { state: navState })}>
               <UserRound size={15} /> Edit profile
             </button>
             <div className="sidebar-theme-row">

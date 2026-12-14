@@ -41,6 +41,7 @@
   min-width: 0;
   display: grid;
   gap: 3px;
+  overflow-wrap: anywhere;
 }
 
 .recruiter-worker-name-row {
@@ -114,5 +115,22 @@
   .recruiter-worker-row {
     padding: 14px;
     gap: 12px;
+  }
+
+  .recruiter-worker-actions {
+    padding-top: 8px;
+    border-top: 1px dashed var(--line);
+  }
+}
+
+@media (max-width: 480px) {
+  .recruiter-worker-actions .view-applicant-portfolio,
+  .recruiter-worker-actions .contact-student-btn {
+    flex: 1 1 130px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
   }
 }

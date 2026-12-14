@@ -4,6 +4,7 @@ import {
   Bell,
   BookOpen,
   BriefcaseBusiness,
+  Building2,
   CalendarCheck2,
   ChartNoAxesCombined,
   CheckCheck,
@@ -11,20 +12,29 @@ import {
   FileText,
   History,
   Info,
+  Lock,
   LogOut,
   Menu,
   Moon,
   Presentation,
   Settings,
   Sun,
+  UserCheck,
   UserRound,
+  Users,
   X
 } from 'lucide-react';
 import { useNotifications } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 
-export default function Navbar({ workspaceLabel, activePage, onNavChange }) {
+export default function Navbar({
+  workspaceLabel,
+  workspaceRole = 'Student',
+  activePage,
+  onNavChange,
+  recruiterNavMeta,
+}) {
   const { unreadCount, notifications, markRead, markAllRead } = useNotifications();
   const { logout } = useAuth();
   const { theme, setTheme } = useTheme();
@@ -42,21 +52,36 @@ export default function Navbar({ workspaceLabel, activePage, onNavChange }) {
     navigate('/login');
   };
 
-  const pageLabels = {
-    jobs: 'Job opportunities',
-    'recently-viewed': 'Recently viewed jobs',
-    skills: 'Skill Exchange',
-    applications: 'My applications',
-    'booked-sessions': 'Booked sessions',
-    'my-sessions': 'My sessions',
-    earnings: 'Session earnings',
-  };
-  const returnPath = activePage === 'recently-viewed'
+  const isRecruiter = workspaceRole === 'Recruiter';
+  const aboutSubmitted = recruiterNavMeta?.aboutSubmitted !== false;
+  const pendingCount = recruiterNavMeta?.pendingCount || 0;
+  const workersCount = recruiterNavMeta?.workersCount || 0;
+  const recruiterLocked = isRecruiter && !aboutSubmitted;
+
+  const pageLabels = isRecruiter
+    ? {
+        listings: 'My listings',
+        applicants: 'Applicants',
+        workers: 'Recruited workers',
+        about: 'About us',
+      }
+    : {
+        jobs: 'Job opportunities',
+        'recently-viewed': 'Recently viewed jobs',
+        skills: 'Skill Exchange',
+        applications: 'My applications',
+        'booked-sessions': 'Booked sessions',
+        'my-sessions': 'My sessions',
+        earnings: 'Session earnings',
+      };
+  const returnPath = isRecruiter
+    ? (activePage && activePage !== 'listings' ? `/recruiter?tab=${activePage}` : '/recruiter')
+    : activePage === 'recently-viewed'
     ? '/recently-viewed'
     : activePage && activePage !== 'jobs'
     ? `/student?tab=${activePage}`
     : (location.pathname + location.search);
-  const returnName = pageLabels[activePage] || 'workspace';
+  const returnName = pageLabels[activePage] || (isRecruiter ? 'Recruiter workspace' : 'workspace');
   const navState = { from: returnPath, fromName: returnName, activePage };
 
   useEffect(() => {
@@ -95,15 +120,48 @@ export default function Navbar({ workspaceLabel, activePage, onNavChange }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const navItems = [
-    { key: 'jobs', label: 'Job opportunities', desc: 'Explore open student positions', icon: BriefcaseBusiness },
-    { key: 'recently-viewed', label: 'Recently viewed', desc: 'Revisit the last 5 jobs you opened', icon: History },
-    { key: 'applications', label: 'My applications', desc: 'Track your submitted applications', icon: FileText },
-    { key: 'skills', label: 'Skill exchange', desc: 'Browse & join peer learning sessions', icon: BookOpen },
-    { key: 'booked-sessions', label: 'Booked sessions', desc: 'View upcoming registered sessions', icon: CalendarCheck2 },
-    { key: 'my-sessions', label: 'My sessions', desc: 'Manage sessions you teach', icon: Presentation },
-    { key: 'earnings', label: 'Session earnings', desc: 'View payments and refund history', icon: ChartNoAxesCombined }
-  ];
+  const navItems = isRecruiter
+    ? [
+        {
+          key: 'listings',
+          label: 'My listings',
+          desc: 'Post roles & manage openings',
+          icon: BriefcaseBusiness,
+          disabled: recruiterLocked,
+        },
+        {
+          key: 'applicants',
+          label: 'Applicants',
+          desc: 'Review student applications',
+          icon: Users,
+          badge: !recruiterLocked && pendingCount > 0 ? pendingCount : 0,
+          disabled: recruiterLocked,
+        },
+        {
+          key: 'workers',
+          label: 'Recruited workers',
+          desc: 'View accepted student hires',
+          icon: UserCheck,
+          badge: !recruiterLocked && workersCount > 0 ? workersCount : 0,
+          disabled: recruiterLocked,
+        },
+        {
+          key: 'about',
+          label: 'About us',
+          desc: 'Company profile & manager details',
+          icon: Building2,
+          required: recruiterLocked,
+        },
+      ]
+    : [
+        { key: 'jobs', label: 'Job opportunities', desc: 'Explore open student positions', icon: BriefcaseBusiness },
+        { key: 'recently-viewed', label: 'Recently viewed', desc: 'Revisit the last 5 jobs you opened', icon: History },
+        { key: 'applications', label: 'My applications', desc: 'Track your submitted applications', icon: FileText },
+        { key: 'skills', label: 'Skill exchange', desc: 'Browse & join peer learning sessions', icon: BookOpen },
+        { key: 'booked-sessions', label: 'Booked sessions', desc: 'View upcoming registered sessions', icon: CalendarCheck2 },
+        { key: 'my-sessions', label: 'My sessions', desc: 'Manage sessions you teach', icon: Presentation },
+        { key: 'earnings', label: 'Session earnings', desc: 'View payments and refund history', icon: ChartNoAxesCombined }
+      ];
 
   return (
     <div className="navbar-wrapper">
@@ -199,7 +257,10 @@ export default function Navbar({ workspaceLabel, activePage, onNavChange }) {
                   key={item.key}
                   type="button"
                   className={`drawer-link ${isActive ? 'active' : ''}`}
+                  disabled={Boolean(item.disabled)}
+                  title={item.disabled ? 'Complete About Us first' : undefined}
                   onClick={() => {
+                    if (item.disabled) return;
                     onNavChange(item.key);
                     setDrawerOpen(false);
                   }}
@@ -209,6 +270,15 @@ export default function Navbar({ workspaceLabel, activePage, onNavChange }) {
                     <strong>{item.label}</strong>
                     <small>{item.desc}</small>
                   </div>
+                  {item.badge > 0 && (
+                    <span className="drawer-link-badge">{item.badge}</span>
+                  )}
+                  {item.required && (
+                    <span className="drawer-link-required">Required</span>
+                  )}
+                  {item.disabled && (
+                    <Lock size={14} className="drawer-link-lock" />
+                  )}
                 </button>
               );
             })}
@@ -217,50 +287,69 @@ export default function Navbar({ workspaceLabel, activePage, onNavChange }) {
 
             <div className="drawer-section-title">ACCOUNT & SETTINGS</div>
 
-            <button
-              type="button"
-              className="drawer-link"
-              onClick={() => {
-                navigate('/settings', { state: navState });
-                setDrawerOpen(false);
-              }}
-            >
-              <Settings size={18} />
-              <div>
-                <strong>Settings</strong>
-                <small>Account settings & preferences</small>
-              </div>
-            </button>
+            {isRecruiter ? (
+              <button
+                type="button"
+                className="drawer-link"
+                onClick={() => {
+                  navigate('/settings', { state: navState });
+                  setDrawerOpen(false);
+                }}
+              >
+                <UserRound size={18} />
+                <div>
+                  <strong>Edit profile</strong>
+                  <small>Account settings & company details</small>
+                </div>
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="drawer-link"
+                  onClick={() => {
+                    navigate('/settings', { state: navState });
+                    setDrawerOpen(false);
+                  }}
+                >
+                  <Settings size={18} />
+                  <div>
+                    <strong>Settings</strong>
+                    <small>Account settings & preferences</small>
+                  </div>
+                </button>
 
-            <button
-              type="button"
-              className="drawer-link"
-              onClick={() => {
-                navigate('/profile', { state: navState });
-                setDrawerOpen(false);
-              }}
-            >
-              <UserRound size={18} />
-              <div>
-                <strong>View portfolio</strong>
-                <small>Your public student profile</small>
-              </div>
-            </button>
+                <button
+                  type="button"
+                  className="drawer-link"
+                  onClick={() => {
+                    navigate('/profile', { state: navState });
+                    setDrawerOpen(false);
+                  }}
+                >
+                  <UserRound size={18} />
+                  <div>
+                    <strong>View portfolio</strong>
+                    <small>Your public student profile</small>
+                  </div>
+                </button>
 
-            <button
-              type="button"
-              className="drawer-link"
-              onClick={() => {
-                navigate('/portfolio/edit', { state: navState });
-                setDrawerOpen(false);
-              }}
-            >
-              <FilePenLine size={18} />
-              <div>
-                <strong>Edit portfolio</strong>
-                <small>Update skills, resume & projects</small>
-              </div>
-            </button>
+                <button
+                  type="button"
+                  className="drawer-link"
+                  onClick={() => {
+                    navigate('/portfolio/edit', { state: navState });
+                    setDrawerOpen(false);
+                  }}
+                >
+                  <FilePenLine size={18} />
+                  <div>
+                    <strong>Edit portfolio</strong>
+                    <small>Update skills, resume & projects</small>
+                  </div>
+                </button>
+              </>
+            )}
 
             <div className="drawer-theme-toggle">
               <span className="drawer-theme-label">Appearance</span>

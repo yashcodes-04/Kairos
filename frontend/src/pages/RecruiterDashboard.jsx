@@ -668,7 +668,7 @@ export default function RecruiterDashboard() {
                 <PlusCircle size={24} />
               </span>
               <h3>Your first listing starts here</h3>
-              <p>Fill in the form on the left to publish a flexible role for students.</p>
+              <p>Fill in the form to publish a flexible role for students.</p>
             </div>
           ) : (
             <>
@@ -786,7 +786,17 @@ export default function RecruiterDashboard() {
 
   return (
     <div className="dashboard-screen recruiter-screen">
-      <Navbar workspaceLabel="Recruiter workspace" />
+      <Navbar
+        workspaceLabel="Recruiter workspace"
+        workspaceRole="Recruiter"
+        activePage={activePage}
+        onNavChange={handlePageChange}
+        recruiterNavMeta={{
+          pendingCount: pendingApplicants,
+          workersCount: unseenWorkersCount,
+          aboutSubmitted,
+        }}
+      />
 
       <div className="recruiter-workspace-layout">
         <RecruiterSidebar

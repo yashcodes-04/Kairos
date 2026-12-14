@@ -41,7 +41,9 @@
 .about-us-status-pill {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
+  max-width: 100%;
   padding: 7px 12px;
   border-radius: 999px;
   font-size: 11px;
@@ -70,6 +72,7 @@
 }
 
 .about-us-subsection {
+  min-width: 0;
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: 13px;
@@ -128,6 +131,7 @@
 }
 
 .about-us-field {
+  min-width: 0;
   display: grid;
   gap: 6px;
 }
@@ -138,6 +142,7 @@
   color: var(--ink);
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -369,8 +374,17 @@
 }
 
 @media (max-width: 640px) {
+  .about-us-onboarding-banner {
+    padding: 14px;
+    gap: 12px;
+  }
+
   .about-us-subsection {
     padding: 15px;
+  }
+
+  .about-us-manager-row {
+    padding: 12px;
   }
 
   .about-us-footer {
@@ -378,8 +392,22 @@
     align-items: stretch;
   }
 
+  .about-us-footer-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    width: 100%;
+  }
+
   .about-us-submit-btn,
   .about-us-secondary-btn {
+    width: 100%;
     justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .about-us-onboarding-banner {
+    flex-direction: column;
+    gap: 10px;
   }
 }
