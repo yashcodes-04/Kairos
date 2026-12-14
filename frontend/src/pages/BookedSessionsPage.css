@@ -56,3 +56,39 @@
 .session-cancel-modal-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 20px; }
 .session-cancel-modal-actions > button:not(.cancel-booking-button) { padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: var(--surface); cursor: pointer; font: 800 10px "DM Sans", sans-serif; }
 .session-cancel-modal-actions .cancel-booking-button { margin-top: 0; }
+
+@media (max-width: 640px) {
+  .booked-session-tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .booked-session-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .booked-session-tabs button {
+    flex-shrink: 0;
+    white-space: nowrap;
+    min-height: 38px;
+  }
+
+  .session-cancel-modal {
+    padding: 18px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .session-cancel-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .session-cancel-modal-actions > button {
+    width: 100%;
+    min-height: 42px;
+    font-size: 12px;
+  }
+}

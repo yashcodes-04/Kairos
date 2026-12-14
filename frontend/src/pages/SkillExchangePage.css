@@ -42,3 +42,21 @@
 .skill-cancel-modal-actions > button { padding: 8px 10px; border-radius: 7px; cursor: pointer; font: 800 10px "DM Sans", sans-serif; }
 .skill-cancel-modal-actions > button:first-child { border: 1px solid var(--line); color: var(--ink); background: var(--surface); }
 .skill-cancel-confirm-button { border: 1px solid #efc7c5; color: var(--error); background: #fffafa; }
+
+@media (max-width: 640px) {
+  .skill-cancel-modal {
+    padding: 18px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .skill-cancel-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .skill-cancel-modal-actions > button {
+    width: 100%;
+    min-height: 42px;
+    font-size: 12px;
+  }
+}

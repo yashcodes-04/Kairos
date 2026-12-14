@@ -8093,25 +8093,26 @@ body {
   /* Navbar adjustments */
   .dashboard-header {
     height: 60px !important;
-    padding: 0 14px !important;
-    gap: 10px !important;
+    padding: 0 12px !important;
+    gap: 8px !important;
   }
 
   .dashboard-brand {
-    font-size: 20px !important;
+    font-size: 18px !important;
     gap: 6px !important;
   }
 
   .dashboard-brand-logo-img {
-    width: 26px !important;
-    height: 26px !important;
+    width: 24px !important;
+    height: 24px !important;
   }
 
   .workspace-label {
     font-size: 10px !important;
-    max-width: 110px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    letter-spacing: 0.3px;
+    max-width: none;
+    overflow: visible;
+    text-overflow: clip;
     white-space: nowrap;
   }
 
@@ -8379,6 +8380,76 @@ body {
   }
 }
 
+/* Comprehensive Student Dashboard Mobile Accessibility & Layout */
+@media (max-width: 860px) {
+  html,
+  body,
+  .dashboard-screen {
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
+  .student-workspace-content,
+  .student-dashboard-main,
+  .student-jobs-section,
+  .skill-exchange-panel,
+  .applications-panel,
+  .my-sessions-panel {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .header-mobile-menu-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .drawer-link {
+    min-height: 48px;
+  }
+}
+
+@media (max-width: 640px) {
+  .student-hero .live-indicator {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .student-section-bar > div:first-child {
+    width: 100%;
+  }
+
+  .tab-pills-group button {
+    min-height: 36px;
+    flex: 1 0 auto;
+    justify-content: center;
+  }
+
+  .search-box input,
+  .skill-search input {
+    font-size: 16px;
+  }
+
+  .filters-popover-trigger,
+  .jobs-sort-inline select {
+    min-height: 40px;
+  }
+
+  .job-card-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .job-meta-pills,
+  .job-card-meta,
+  .pagination-bar,
+  .pagination-controls {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
 /* ========================================================
    STUDENT MOBILE MENU & NAVIGATION DRAWER
    ======================================================== */
@@ -8422,8 +8493,10 @@ body {
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.15);
   animation: slideDownNav 0.2s ease-out;
   z-index: 200;
-  max-height: calc(100vh - 70px);
+  max-height: calc(100dvh - 60px);
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 @keyframes slideDownNav {
