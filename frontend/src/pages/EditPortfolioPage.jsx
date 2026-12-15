@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Camera, FileUp, Plus, Save, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Camera, ExternalLink, FileUp, GitBranch, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import { fetchGithubProfile } from '../services/githubApi';
 import { useNotifications } from '../context/NotificationContext';
 import { compressProfileImage } from '../utils/portfolioDb';
 
@@ -12,7 +13,7 @@ export default function EditPortfolioPage() {
   const { addNotification } = useNotifications();
   const navigate = useNavigate();
   const location = useLocation();
-  const [form, setForm] = useState({ bio: '', skills: '', resumeLabel: '', projects: [] });
+  const [form, setForm] = useState({ bio: '', skills: '', resumeLabel: '', githubUsername: '', projects: [] });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -20,6 +21,9 @@ export default function EditPortfolioPage() {
   const [resumeFile, setResumeFile] = useState(null);
   const [profileImage, setProfileImage] = useState(undefined);
   const [previewUrl, setPreviewUrl] = useState('');
+  const [githubData, setGithubData] = useState(null);
+  const [githubLoading, setGithubLoading] = useState(false);
+  const [githubError, setGithubError] = useState('');
 
   useEffect(() => {
     api.getStudentPortfolio(user.id)
@@ -28,6 +32,7 @@ export default function EditPortfolioPage() {
           bio: data.bio,
           skills: data.skills.join(', '),
           resumeLabel: data.resumeLabel,
+          githubUsername: data.githubUsername || '',
           projects: data.projects,
         });
         setProfileImage(data.profileImage || null);
@@ -84,6 +89,42 @@ export default function EditPortfolioPage() {
 
   const removePhoto = () => {
     setProfileImage(null);
+  };
+
+  const handleFetchGithub = async (usernameOverride) => {
+    const targetUsername = typeof usernameOverride === 'string' ? usernameOverride : form.githubUsername;
+    setGithubError('');
+    setGithubLoading(true);
+    try {
+      const result = await fetchGithubProfile(targetUsername);
+      setGithubData(result);
+      update('githubUsername', result.profile.login);
+    } catch (err) {
+      setGithubData(null);
+      setGithubError(err.message || 'Could not fetch GitHub profile.');
+    } finally {
+      setGithubLoading(false);
+    }
+  };
+
+  const importGithubRepo = (repo) => {
+    const alreadyAdded = form.projects.some(
+      (p) => p.title.trim().toLowerCase() === repo.name.trim().toLowerCase()
+    );
+    if (alreadyAdded) return;
+    setForm((current) => ({
+      ...current,
+      projects: [
+        ...current.projects,
+        {
+          title: repo.name,
+          stack: repo.language || 'Code',
+          description: repo.description || 'Repository imported from GitHub.',
+          repoUrl: repo.htmlUrl || '',
+          liveUrl: repo.homepage || '',
+        },
+      ],
+    }));
   };
 
   const chooseResume = (event) => {
@@ -212,6 +253,87 @@ export default function EditPortfolioPage() {
                 />
               </label>
               <small>{resumeFile ? 'Ready to upload when you save.' : `Current label: ${form.resumeLabel || 'No resume added yet'}`}</small>
+            </section>
+
+            <section className="github-fetch-section">
+              <h2><GitBranch size={17} /> GitHub Profile <small>Optional — REST API</small></h2>
+              <p>Fetch your public GitHub profile and import repositories straight into your portfolio projects.</p>
+              <div className="github-fetch-row">
+                <input
+                  type="text"
+                  value={form.githubUsername}
+                  onChange={(event) => update('githubUsername', event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      handleFetchGithub();
+                    }
+                  }}
+                  placeholder="Enter GitHub username (e.g. octocat)"
+                  aria-label="GitHub username"
+                />
+                <button
+                  type="button"
+                  className="add-project-button"
+                  onClick={() => handleFetchGithub()}
+                  disabled={githubLoading}
+                >
+                  {githubLoading ? <RefreshCw size={14} className="spin-icon" /> : <GitBranch size={14} />}
+                  {githubLoading ? 'Fetching...' : 'Fetch GitHub'}
+                </button>
+              </div>
+
+              {githubError && (
+                <div className="github-fetch-error" role="alert">
+                  <span>{githubError}</span>
+                  <button type="button" onClick={() => handleFetchGithub()}>
+                    <RefreshCw size={12} /> Retry
+                  </button>
+                </div>
+              )}
+
+              {githubData && (
+                <div className="github-fetch-preview">
+                  <div className="github-preview-head">
+                    {githubData.profile.avatarUrl && (
+                      <img src={githubData.profile.avatarUrl} alt={githubData.profile.login} />
+                    )}
+                    <div>
+                      <strong>{githubData.profile.name} (@{githubData.profile.login})</strong>
+                      <small>{githubData.profile.publicRepos} public repos · {githubData.profile.followers} followers</small>
+                    </div>
+                    <a href={githubData.profile.htmlUrl} target="_blank" rel="noreferrer">
+                      <ExternalLink size={13} /> Profile
+                    </a>
+                  </div>
+
+                  {githubData.repos.length > 0 && (
+                    <div className="github-repos-list">
+                      {githubData.repos.map((repo) => {
+                        const imported = form.projects.some(
+                          (p) => p.title.trim().toLowerCase() === repo.name.trim().toLowerCase()
+                        );
+                        return (
+                          <div key={repo.id} className="github-repo-item">
+                            <div>
+                              <strong>{repo.name}</strong>
+                              <small>{repo.language} · ★ {repo.stars}</small>
+                            </div>
+                            <button
+                              type="button"
+                              className="add-project-button"
+                              disabled={imported}
+                              onClick={() => importGithubRepo(repo)}
+                            >
+                              {imported ? 'Imported' : 'Import'}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
             </section>
 
             <section>

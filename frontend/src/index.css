@@ -8629,6 +8629,276 @@ body {
   }
 }
 
+/* GitHub portfolio integration */
+.github-fetch-section {
+  display: grid;
+  gap: 12px;
+}
+
+.github-fetch-section h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.github-profile-card > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.github-profile-card h2 {
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 4px 0 0;
+  word-break: break-word;
+}
+
+.github-fetch-section > p {
+  max-width: 62ch;
+  margin: -4px 0 2px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.github-fetch-row {
+  padding: 5px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--cream);
+}
+
+.github-fetch-row input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.github-fetch-row input:focus {
+  box-shadow: none;
+}
+
+.github-fetch-row .add-project-button {
+  min-height: 34px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+
+.github-fetch-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 1px solid #efc7c5;
+  border-radius: 10px;
+  background: #fdf2f2;
+  color: var(--error);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.github-fetch-error button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border: 1px solid #efc7c5;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--error);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.github-fetch-preview {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.github-preview-head {
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border-bottom: 1px solid var(--line);
+  background: var(--light-green);
+}
+
+.github-preview-head img {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.github-preview-head > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.github-preview-head strong,
+.github-preview-head small,
+.github-repo-item strong,
+.github-repo-item small {
+  display: block;
+}
+
+.github-preview-head strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.github-preview-head small,
+.github-repo-item small {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.github-preview-head a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 9px;
+  border: 1px solid #a7cbbd;
+  border-radius: 7px;
+  color: var(--green);
+  background: var(--surface);
+  font-size: 11px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.github-preview-head a:hover,
+.github-fetch-error button:hover {
+  background: var(--cream);
+}
+
+.github-repos-list {
+  padding: 8px;
+  display: grid;
+  gap: 6px;
+}
+
+.github-repo-item {
+  padding: 10px 9px 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 8px;
+}
+
+.github-repo-item:hover {
+  background: var(--cream);
+}
+
+.github-repo-item strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.github-repo-item .add-project-button {
+  min-width: 76px;
+  min-height: 31px;
+  padding: 0 9px;
+  border: 1px solid #a7cbbd;
+  color: var(--green);
+  background: var(--surface);
+  font-size: 10px;
+}
+
+.github-repo-item .add-project-button:not(:disabled):hover {
+  color: #fff;
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.github-repo-item .add-project-button:disabled {
+  border-color: transparent;
+  color: var(--muted);
+  background: var(--cream);
+  opacity: 1;
+}
+
+.github-profile-card .github-card-summary {
+  margin-top: 6px;
+  display: grid;
+  gap: 6px;
+}
+
+.github-profile-card .github-card-summary a {
+  text-decoration: none;
+  margin-top: 6px;
+}
+
+.github-card-summary p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.github-card-summary small,
+.github-card-muted {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.github-card-summary .resume-download-button {
+  width: fit-content;
+  margin-top: 2px;
+}
+
+@media (max-width: 640px) {
+  .github-fetch-row {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 7px;
+  }
+
+  .github-fetch-row input {
+    min-height: 38px;
+    padding-inline: 7px;
+  }
+
+  .github-fetch-row .add-project-button {
+    justify-content: center;
+  }
+
+  .github-preview-head,
+  .github-fetch-error {
+    align-items: flex-start;
+  }
+
+  .github-preview-head a {
+    padding: 7px;
+  }
+}
+
 /* ========================================================
    STUDENT MOBILE MENU & NAVIGATION DRAWER
    ======================================================== */

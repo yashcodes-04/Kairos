@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation, useParams } from 'react-router-dom';
-import { ArrowLeft, Download, ExternalLink, FolderKanban, GitFork, GraduationCap, Link2, MapPin, RefreshCw, Sparkles } from 'lucide-react';
+import { ArrowLeft, Download, ExternalLink, FolderKanban, GitBranch, GitFork, GraduationCap, Link2, MapPin, RefreshCw, Sparkles } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import { fetchGithubProfile } from '../services/githubApi';
 
 export default function StudentProfilePage({ ownProfile = false }) {
   const { studentId } = useParams();
@@ -15,6 +16,7 @@ export default function StudentProfilePage({ ownProfile = false }) {
   const [avatarUrl, setAvatarUrl] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [githubState, setGithubState] = useState({ status: 'idle', data: null, error: '' });
 
   const handleBack = (e) => {
     if (e && e.preventDefault) e.preventDefault();
@@ -79,6 +81,32 @@ export default function StudentProfilePage({ ownProfile = false }) {
   useEffect(() => {
     loadProfile();
   }, [loadProfile]);
+
+  const loadGithub = useCallback((username, signal) => {
+    if (!username) {
+      setGithubState({ status: 'idle', data: null, error: '' });
+      return;
+    }
+    setGithubState({ status: 'loading', data: null, error: '' });
+    fetchGithubProfile(username, { signal })
+      .then((data) => {
+        setGithubState({ status: 'succeeded', data, error: '' });
+      })
+      .catch((err) => {
+        if (err?.name === 'AbortError') return;
+        setGithubState({ status: 'failed', data: null, error: err.message || 'Could not load GitHub.' });
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!profile?.githubUsername) {
+      setGithubState({ status: 'idle', data: null, error: '' });
+      return undefined;
+    }
+    const controller = new AbortController();
+    loadGithub(profile.githubUsername, controller.signal);
+    return () => controller.abort();
+  }, [profile?.githubUsername, loadGithub]);
   const downloadResume = () => {
     if (!profile?.resumeFile) return;
     const url = URL.createObjectURL(profile.resumeFile);
@@ -279,6 +307,43 @@ export default function StudentProfilePage({ ownProfile = false }) {
                     </button>
                   </div>
                 </article>
+
+                {profile.githubUsername && (
+                  <article className="profile-card resume-card github-profile-card">
+                    <GitBranch size={21} />
+                    <div>
+                      <p className="small-heading">GITHUB</p>
+                      <h2>@{profile.githubUsername}</h2>
+                      {githubState.status === 'loading' && (
+                        <p className="github-card-muted"><RefreshCw size={13} className="spin-icon" /> Loading GitHub profile...</p>
+                      )}
+                      {githubState.status === 'failed' && (
+                        <div className="github-fetch-error">
+                          <span>{githubState.error}</span>
+                          <button type="button" onClick={() => loadGithub(profile.githubUsername)}>
+                            <RefreshCw size={12} /> Retry
+                          </button>
+                        </div>
+                      )}
+                      {githubState.status === 'succeeded' && githubState.data && (
+                        <div className="github-card-summary">
+                          {githubState.data.profile.bio && <p>{githubState.data.profile.bio}</p>}
+                          <small>
+                            {githubState.data.profile.publicRepos} public repos · {githubState.data.profile.followers} followers
+                          </small>
+                          <a
+                            href={githubState.data.profile.htmlUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="resume-download-button"
+                          >
+                            <ExternalLink size={14} /> Open GitHub
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                )}
               </aside>
             </section>
           </>

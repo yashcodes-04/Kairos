@@ -1,5 +1,6 @@
 // In-Memory Mock Service for Kairos (State-driven for React evaluations)
 import { isStrongPassword, PASSWORD_REQUIREMENT_MESSAGE } from './passwordRules.js';
+import { normalizeGithubUsername } from './githubApi.js';
 import { clearPortfolioStorage, getPortfolioRecord, savePortfolioRecord } from '../utils/portfolioDb.js';
 
 const INITIAL_STUDENTS = [
@@ -612,6 +613,7 @@ const mockApi = {
         bio: storedPortfolio?.bio ?? (student.bio || ''),
         skills: Array.isArray(storedPortfolio?.skills) ? storedPortfolio.skills : (Array.isArray(student.skills) ? student.skills : []),
         resumeLabel: storedPortfolio?.resumeLabel ?? (student.resume_label || ''),
+        githubUsername: storedPortfolio?.githubUsername ?? (student.github_username || ''),
         projects: Array.isArray(storedPortfolio?.projects) ? storedPortfolio.projects : (Array.isArray(student.projects) ? student.projects : []),
         resumeFile: storedPortfolio?.resumeFile || null,
         profileImage: storedPortfolio?.profileImage || null,
@@ -638,15 +640,18 @@ const mockApi = {
 
       const cleanBio = portfolio.bio.trim();
       const cleanResumeLabel = portfolio.resumeLabel.trim();
+      const cleanGithub = normalizeGithubUsername(portfolio.githubUsername);
       student.bio = cleanBio;
       student.skills = uniqueSkills;
       student.resume_label = cleanResumeLabel;
+      student.github_username = cleanGithub;
       student.projects = portfolio.projects;
       saveStoredStudents(students);
       await savePortfolioRecord(student.id, {
         bio: cleanBio,
         skills: uniqueSkills,
         resumeLabel: cleanResumeLabel,
+        githubUsername: cleanGithub,
         projects: portfolio.projects,
         ...(portfolio.profileImage !== undefined ? { profileImage: portfolio.profileImage } : {}),
       });
