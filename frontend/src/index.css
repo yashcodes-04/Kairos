@@ -7493,35 +7493,7 @@ textarea {
   }
 
   .recruiter-sidebar {
-    position: static;
-    margin: 20px 0 0;
-    padding: 8px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    overflow-x: auto;
-  }
-
-  .recruiter-sidebar-label {
-    display: none;
-  }
-
-  .recruiter-sidebar nav {
-    display: flex;
-    flex: 1;
-    gap: 6px;
-  }
-
-  .recruiter-sidebar button {
-    justify-content: center;
-  }
-
-  .recruiter-sidebar button span {
-    flex: initial;
-  }
-
-  .recruiter-sidebar button svg:last-child {
-    display: none;
+    display: none !important;
   }
 
   .recruiter-workspace-main {
@@ -8096,62 +8068,9 @@ body {
     gap: 0 !important;
   }
 
-  /* Hide student sidebar on mobile screens since navigation is handled by header menu */
-  .student-sidebar {
-    display: none !important;
-  }
-
-  /* Recruiter sidebar: App bar style with smooth horizontal touch scroll */
+  /* Hide sidebars on mobile screens since navigation is handled by header burger menu */
+  .student-sidebar,
   .recruiter-sidebar {
-    position: static !important;
-    width: 100% !important;
-    margin: 14px 0 0 !important;
-    padding: 6px !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    -webkit-overflow-scrolling: touch !important;
-    scrollbar-width: none !important;
-    border-radius: 12px !important;
-  }
-
-  .recruiter-sidebar::-webkit-scrollbar {
-    display: none !important;
-  }
-
-  .recruiter-sidebar-label {
-    display: none !important;
-  }
-
-  .recruiter-sidebar nav {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    gap: 6px !important;
-    width: max-content !important;
-    min-width: 100% !important;
-  }
-
-  .recruiter-sidebar button {
-    white-space: nowrap !important;
-    flex-shrink: 0 !important;
-    width: auto !important;
-    padding: 8px 12px !important;
-    font-size: 12px !important;
-    justify-content: center !important;
-  }
-
-  .recruiter-sidebar nav button > span:first-of-type {
-    flex: initial !important;
-  }
-
-  .recruiter-sidebar button svg:last-child {
-    display: none !important;
-  }
-
-  /* Settings, theme, and logout are available inside the mobile navbar menu drawer */
-  .recruiter-sidebar .student-sidebar-settings {
     display: none !important;
   }
 
