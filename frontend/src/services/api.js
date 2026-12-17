@@ -733,11 +733,11 @@ const mockApi = {
         id: job.id,
         recruiter_id: job.recruiter_id,
         title: job.title,
-        company: recruiter.company_name || job.company || 'Dr Tea Cafe',
-        recruiter_name: recruiter.full_name || job.recruiter_name || 'Hiring Team',
+        company: recruiter.aboutUs?.companyName || recruiter.company_name || job.company || '',
+        recruiter_name: recruiter.full_name || job.recruiter_name || '',
         recruiter_email: recruiter.email || job.recruiter_email || '',
-        recruiter_role: recruiter.job_title || job.recruiter_role || 'Recruiter',
-        industry: recruiter.industry || job.industry || 'Food & hospitality',
+        recruiter_role: recruiter.job_title || job.recruiter_role || '',
+        industry: recruiter.industry || job.industry || '',
         type: job.work_type,
         location: job.location,
         hours: job.hours,
@@ -773,17 +773,17 @@ const mockApi = {
           return isLive || studentDecisionJobIds.has(Number(j.id));
         })
         .map((job) => {
-          const recruiter = recruiters.find((r) => r.recruiter_id === job.recruiter_id) || {};
+          const recruiter = recruiters.find((r) => Number(r.recruiter_id) === Number(job.recruiter_id)) || {};
           const vacancies = job.vacancies !== undefined ? Number(job.vacancies) : 1;
           return {
             id: job.id,
             recruiter_id: job.recruiter_id,
             title: job.title,
-            company: recruiter.company_name || job.company || 'Dr Tea Cafe',
-            recruiter_name: recruiter.full_name || job.recruiter_name || 'Hiring Team',
+            company: recruiter.aboutUs?.companyName || recruiter.company_name || job.company || '',
+            recruiter_name: recruiter.full_name || job.recruiter_name || '',
             recruiter_email: recruiter.email || '',
-            recruiter_role: recruiter.job_title || 'Recruiter',
-            industry: recruiter.industry || 'Food & hospitality',
+            recruiter_role: recruiter.job_title || '',
+            industry: recruiter.industry || job.industry || '',
             type: job.work_type,
             location: job.location,
             hours: job.hours,
@@ -825,19 +825,34 @@ const mockApi = {
           industry: '',
         };
       }
+      const aboutUs = recruiter.aboutUs || (Number(recruiter.recruiter_id) === 1 ? createDefaultAboutUs(recruiter) : null);
+      const manager = Array.isArray(aboutUs?.managers) && aboutUs.managers.length
+        ? aboutUs.managers[0]
+        : null;
       const activeRoles = jobs
         .filter((job) => {
           const vac = job.vacancies !== undefined ? Number(job.vacancies) : 1;
           return Number(job.recruiter_id) === Number(recruiterId) && job.status === 'Active' && vac > 0;
         })
         .map((job) => ({ id: job.id, title: job.title, type: job.work_type, location: job.location, hours: job.hours, pay: job.pay }));
+      const companyName = String(aboutUs?.companyName || recruiter.company_name || '').trim();
+      const companyEmail = String(aboutUs?.companyEmail || '').trim();
+      const managerName = String(manager?.name || '').trim();
+      const managerEmail = String(manager?.email || '').trim();
       return {
         id: recruiter.recruiter_id,
-        company: recruiter.company_name || '',
-        industry: recruiter.industry || '',
-        contactName: recruiter.full_name || '',
-        contactRole: recruiter.job_title || '',
-        email: recruiter.email || '',
+        company: companyName,
+        industry: String(recruiter.industry || '').trim(),
+        about: String(aboutUs?.about || '').trim(),
+        companyAddress: String(aboutUs?.companyAddress || '').trim(),
+        companyEmail,
+        instagramHandle: String(aboutUs?.instagramHandle || '').trim(),
+        managerName,
+        managerEmail,
+        contactName: managerName || String(recruiter.full_name || '').trim(),
+        contactRole: managerName ? 'Manager' : String(recruiter.job_title || '').trim(),
+        email: companyEmail || managerEmail || String(recruiter.email || '').trim(),
+        aboutSubmitted: Boolean(aboutUs?.submitted),
         activeRoles,
       };
     }),
@@ -951,8 +966,8 @@ const mockApi = {
             pay: job.pay || '',
             hours: job.hours || '',
             status: app.status || 'Applied',
-            recruiter_name: recruiter.full_name || 'Hiring Manager',
-            company_name: recruiter.company_name || 'Verified Company',
+            recruiter_name: recruiter.full_name || '',
+            company_name: recruiter.aboutUs?.companyName || recruiter.company_name || job.company || '',
             recruiter_email: recruiter.email || '',
           };
         })
