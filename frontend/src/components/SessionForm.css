@@ -84,9 +84,34 @@
   .session-form-row-details { grid-template-columns: 1fr 1fr; }
 }
 
-@media (max-width: 560px) {
-  .session-form-row-details { grid-template-columns: 1fr; }
-  .session-duration-control { justify-content: flex-start; }
-  .session-duration-control input { width: 84px; }
-  .session-fee-control { max-width: 100%; }
+@media (max-width: 640px) {
+  .session-form-row,
+  .session-form-row-details {
+    grid-template-columns: 1fr;
+  }
+
+  .session-duration-control {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .session-duration-control input {
+    width: 76px;
+  }
+
+  .session-fee-control {
+    max-width: 100%;
+  }
+
+  .session-form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .session-form-actions button {
+    width: 100%;
+    min-height: 42px;
+    justify-content: center;
+  }
 }

@@ -1,6 +1,6 @@
 .create-session-modal-overlay {
   position: fixed;
-  z-index: 50;
+  z-index: 300;
   inset: 0;
   display: grid;
   place-items: center;
@@ -141,17 +141,32 @@
 }
 
 @media (max-width: 640px) {
-  .create-session-modal-overlay { padding: 12px; }
-  .create-session-modal-card,
-  .my-session-actions .icon-action-button {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  display: inline-grid;
-  place-items: center;
-}
+  .create-session-modal-overlay {
+    padding: 12px;
+    align-items: flex-start;
+    overflow-y: auto;
+  }
 
-.learners-modal-card { max-height: calc(100vh - 24px); padding: 20px; }
-  .learners-modal-item { grid-template-columns: 34px 1fr; }
-  .learner-portfolio-link { grid-column: 1 / -1; }
+  .create-session-modal-card {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+    padding: 18px 16px;
+  }
+
+  .create-session-modal-header h2 {
+    font-size: 21px;
+  }
+
+  .learners-modal-card {
+    max-height: calc(100dvh - 24px);
+    padding: 18px 16px;
+  }
+
+  .learners-modal-item {
+    grid-template-columns: 34px 1fr;
+  }
+
+  .learner-portfolio-link {
+    grid-column: 1 / -1;
+  }
 }
