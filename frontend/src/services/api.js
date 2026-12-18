@@ -58,8 +58,8 @@ const INITIAL_APPLICATIONS = [
 ];
 
 const INITIAL_SESSION_BOOKINGS = [
-  { id: 501, student_id: 21, session_id: 101 },
-  { id: 502, student_id: 1, session_id: 102 },
+  { id: 501, student_id: 21, session_id: 101, status: 'Booked', amountPaid: 99, paymentId: 'pay_demo_501', createdAt: new Date(Date.now() - 2 * 86400000).toISOString() },
+  { id: 502, student_id: 1, session_id: 102, status: 'Booked', amountPaid: 99, paymentId: 'pay_demo_502', createdAt: new Date(Date.now() - 86400000).toISOString() },
 ];
 
 const normalizeSkillName = (name) => (name || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -154,7 +154,18 @@ const saveStoredSessions = (items) => {
 const loadStoredBookings = () => {
   try {
     const raw = localStorage.getItem('kairos_session_bookings');
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed)
+        ? parsed.map((booking) => {
+          const seed = INITIAL_SESSION_BOOKINGS.find((item) => Number(item.id) === Number(booking.id));
+          if (seed && booking.amountPaid === undefined) {
+            return { ...seed, ...booking };
+          }
+          return booking;
+        })
+        : [...INITIAL_SESSION_BOOKINGS];
+    }
   } catch { }
   return [...INITIAL_SESSION_BOOKINGS];
 };
