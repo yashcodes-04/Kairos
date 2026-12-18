@@ -138,6 +138,49 @@
   font-weight: 800;
 }
 
+.company-about-details {
+  margin: 20px 0 0;
+  display: grid;
+  gap: 12px;
+}
+
+.company-about-details div {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.company-about-details dt {
+  margin-bottom: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.company-about-details dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.company-about-details dd a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--green);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.company-about-details dd a:hover {
+  text-decoration: underline;
+}
+
 .company-role-list {
   display: grid;
   gap: 10px;
